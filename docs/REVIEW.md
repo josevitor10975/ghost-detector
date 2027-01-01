@@ -1,110 +1,146 @@
 # Ghost Detector — Doc Review e Tech Review
 
-## 1. Finalidade
+## 1. Finalidade e responsabilidades
 
-Este documento registra a revisão da documentação e das decisões técnicas antes da implementação da primeira versão funcional (v0.1).
+Este documento é a fonte de registro das revisões independentes de documentação (Doc Review) e tecnologia (Tech Review) realizadas sobre as entregas do Ghost Detector.
 
-A revisão verifica consistência, identifica riscos e registra decisões aprovadas para a v0.1. Não autoriza expansão do escopo por conta própria.
+- **Gemini:** agente codificador. Implementa tarefas aprovadas, atualiza a documentação afetada e registra evidências no `IMPLEMENTATION_LOG.md`.
+- **ChatGPT:** revisor independente. Examina documentação, código, arquitetura, testes e evidências; registra conclusões neste documento.
+- **Responsável pelo projeto:** aprova decisões de produto, escopo e mudanças técnicas relevantes.
 
-**Estado desta revisão:** revisão documental e arquitetural concluída; decisões mínimas da v0.1 consolidadas. A implementação inicial está liberada dentro do escopo definido.
+A revisão não autoriza expansão de escopo. O trabalho ocorre diretamente na branch principal `main`.
 
-## 2. Doc Review
+## 2. Revisão documental inicial — preparação da v0.1
 
 ### 2.1 Documentos analisados
 
 - [README.md](../README.md)
 - [MVP_SPECIFICATION.md](MVP_SPECIFICATION.md)
 - [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)
+- [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md)
 
-### 2.2 Problemas identificados
+### 2.2 Decisões consolidadas
 
-| Item | Situação encontrada | Tratamento |
-|---|---|---|
-| Escopo da câmera | README anterior descrevia câmera e sobreposição como parte do MVP, enquanto a especificação posiciona isso na v0.2. | README alinhado: câmera fora da v0.1. |
-| Coleção de entidades | README anterior descrevia coleção/captura como parte do ciclo central, contrariando a identidade de investigador e a especificação. | Coleção removida do ciclo e dos critérios obrigatórios da v0.1. |
-| Ciclo de jogo | README anterior descrevia uma experiência de caça e descoberta incompatível com a especificação mais recente. | Ciclo reescrito em torno de detecção, sinais, investigação e manifestações na interface. |
-| Estrutura do projeto | Havia uma proposta de estrutura, mas faltava uma referência explícita à documentação de revisão e ao registro de implementação. | Atualizar a árvore documental. |
-| Processo de implementação | Não existia um documento para registrar o trabalho efetivamente realizado pelo Gemini. | Criado `IMPLEMENTATION_LOG.md`. |
+- Experiência single-player com radar abstrato.
+- Localização aproximada quando autorizada e disponível; modo simulado como fallback.
+- Até três sinais simultâneos, raio virtual de 100 m e distância crítica virtual de 8 m.
+- Manifestação condicional: proximidade isolada não causa Game Over.
+- Persistência local limitada a preferências e histórico resumido, sem coordenadas precisas ou trajetos.
+- Câmera, vídeo, AR, mapas, coleção, backend e multiplayer fora da v0.1.
+- Arquitetura pequena com React, TypeScript, Vite, CSS/SVG e simulação independente da interface.
 
 ### 2.3 Resultado
 
-O README passa a ser uma visão geral subordinada aos requisitos funcionais detalhados em `MVP_SPECIFICATION.md`. Em caso de divergência, o responsável pelo projeto deve resolver a inconsistência; o agente codificador não deve escolher silenciosamente o requisito mais conveniente.
+A documentação define o escopo da v0.1 e as responsabilidades de implementação/revisão. O README é uma visão geral; a especificação do MVP prevalece para requisitos funcionais. Em caso de conflito, o responsável pelo projeto deve decidir explicitamente.
 
-## 3. Tech Review
+## 3. Tech Review — decisões de arquitetura
 
-### 3.1 Stack proposta
+### 3.1 Stack aprovada
 
-| Área | Avaliação | Recomendação |
+| Área | Avaliação | Decisão |
 |---|---|---|
-| React + TypeScript + Vite | Adequada para uma PWA mobile-first. | Manter. |
-| CSS3 | Suficiente para radar, HUD e animações 2D. | Manter; evitar framework visual adicional sem necessidade. |
-| Vitest + React Testing Library | Adequados para lógica e componentes. | Manter. |
-| Playwright | Útil para fluxos críticos no navegador. | Introduzir testes E2E essenciais, sem criar uma suíte excessiva no primeiro commit. |
+| React + TypeScript + Vite | Adequados para uma aplicação mobile-first pequena. | Manter. |
+| CSS3 + SVG | Suficientes para radar e HUD 2D. | Manter; sem framework visual adicional. |
+| Vitest + React Testing Library | Adequados para regras e componentes. | Manter. |
 | ESLint + Prettier | Adequados para consistência. | Manter. |
-| vite-plugin-pwa | Adequado para instalação e app shell. | Manter; definir estratégia de cache e atualização sem prometer funcionamento offline de serviços externos. |
-| IndexedDB + Dexie.js | Adequado para preferências e histórico local simples, com exportação/importação. | Usar apenas para esses dados; não criar coleção, inventário ou progressão. |
-| Leaflet + OpenStreetMap | Não são necessários para o radar abstrato da v0.1. | Não instalar nem integrar na v0.1. |
-| Geolocation API | Necessária se a distribuição das entidades depender da posição do jogador. | Implementar com permissão explícita, tratamento de erro e precisão informada pelo dispositivo. |
-| DeviceOrientation API | Suporte e permissões variam entre navegadores e dispositivos. | Tratar como capacidade opcional; radar deve ter alternativa sem bússola/sensor. |
-| MediaDevices API | Não necessária para a v0.1. | Não instalar nem solicitar permissão; avaliar na v0.2. |
-| Web Audio API | Útil para sinais e susto, mas pode depender de gesto do usuário para iniciar áudio. | Tratar áudio como capacidade opcional e respeitar políticas do navegador. |
-| Canvas API | Pode servir para radar, mas SVG/CSS também podem ser suficientes. | Escolher a solução mais simples após protótipo; não assumir Canvas sem necessidade. |
+| Geolocation API | Necessária para posicionamento aproximado, com limitações de precisão e permissões. | Implementar com fallback simulado. |
+| Web Audio API | Adequada para efeitos curtos, sujeita a políticas de autoplay. | Áudio opcional; jogo deve funcionar sem ele. |
+| Dexie.js + IndexedDB | Adequados para dados locais estruturados. | Persistir somente preferências e histórico resumido. |
+| vite-plugin-pwa | Adequado para instalação e cache do app shell. | Introduzir na etapa PWA; não prometer offline total. |
+| Playwright | Útil para fluxos críticos no navegador. | Adicionar E2E essencial quando o fluxo estiver estável. |
+| GitHub Actions + Render | Fluxo adequado para CI e hospedagem estática. | Configurar e verificar separadamente. |
+| DeviceOrientation API | Suporte varia por navegador e dispositivo. | Opcional; radar não pode depender dela. |
 
-### 3.2 Riscos técnicos e recomendações
+Leaflet, OpenStreetMap, MediaDevices API, bibliotecas de câmera/AR, Canvas e backend não são necessários para a v0.1.
 
-1. **Localização não equivale a posicionamento exato.** A aplicação deve considerar `coords.accuracy`, posições desatualizadas e indisponibilidade do GPS. Não apresentar precisão falsa.
-2. **Não exigir movimento físico para testar o jogo.** Criar uma fonte de localização simulada/injetável para testes automatizados e desenvolvimento, sem expor um modo de depuração perigoso na experiência de produção.
-3. **Separar simulação de interface.** O domínio e o motor de simulação não devem importar React, DOM, câmera ou componentes visuais. Devem receber entradas e produzir estados/eventos testáveis.
-4. **Definir uma fonte de tempo controlável.** Comportamentos temporizados precisam ser testáveis sem depender de esperas reais; injetar relógio/timers ou usar fake timers nos testes.
-5. **Evitar acoplamento prematuro com mapas.** O radar pode representar direção e intensidade sem exigir tiles, mapas ou serviços externos na primeira entrega.
-6. **Privacidade local.** Não transmitir coordenadas nem imagens. Solicitar localização apenas ao iniciar uma investigação e interromper observação quando a investigação terminar.
-7. **PWA não significa offline total.** O app shell pode ser armazenado em cache; localização depende do dispositivo e recursos cartográficos externos, caso adicionados, podem exigir internet.
-8. **Acessibilidade e segurança.** Não depender exclusivamente de cor ou áudio para comunicar sinais; oferecer controles legíveis e orientar o jogador a parar em local seguro.
-9. **Áudio.** O jogo deve continuar utilizável se o áudio estiver desativado ou bloqueado pelo navegador.
-10. **Persistência com propósito.** Persistir apenas preferências e histórico resumido de investigações via Dexie; não guardar coordenadas precisas nem criar coleção.
+### 3.2 Riscos e controles
 
-### 3.3 Arquitetura mínima recomendada para v0.1
+1. **Precisão geográfica:** considerar `coords.accuracy`, timestamps e indisponibilidade. Não apresentar precisão falsa.
+2. **Fallback:** recusa ou falha de localização não deve bloquear o jogo; identificar claramente o modo simulado.
+3. **Separação de responsabilidades:** domínio e simulação não devem importar React, DOM ou APIs de apresentação.
+4. **Determinismo de testes:** permitir controle de relógio e aleatoriedade no motor.
+5. **Privacidade:** não transmitir localização/imagens e não persistir coordenadas precisas ou trajetos.
+6. **Áudio:** tratar reprodução como capacidade opcional; fornecer feedback visual equivalente.
+7. **PWA:** cache do app shell não implica funcionamento offline de GPS, rede ou recursos externos.
+8. **Segurança:** não incentivar deslocamentos apressados, travessias ou entrada em locais privados/restritos.
+9. **Persistência:** evitar coleção, inventário ou progressão não aprovados.
 
-- **App/UI:** composição das telas e controles.
-- **Investigation flow:** estados de investigação (inativa, ativa, encerrada) e transições.
-- **Entity domain:** tipos e contratos de entidades.
-- **Entity simulation:** geração e comportamento virtual, sem dependência de UI ou APIs do navegador.
-- **Radar presentation:** renderização dos sinais e indicadores recebidos da simulação.
-- **Platform adapters:** adaptadores pequenos para geolocalização e áudio, com fallback e tratamento de permissões.
-- **Tests:** testes unitários para regras e transições; testes de componentes para feedback principal; E2E mínimo para iniciar/encerrar investigação.
+### 3.3 Arquitetura mínima
 
-Esta é uma separação lógica, não uma exigência de criar dezenas de arquivos ou abstrações genéricas. O agente deve começar pequeno e extrair módulos quando houver responsabilidade concreta.
+- **App/UI:** composição da interface e controles.
+- **Investigation flow:** estados e transições da investigação.
+- **Entity domain:** tipos, parâmetros e regras de domínio.
+- **Entity simulation:** geração, atualização e eventos, sem dependência de UI.
+- **Radar presentation:** visualização dos sinais.
+- **Platform adapters:** integrações pequenas com geolocalização e áudio.
+- **Tests:** testes unitários, de componentes e E2E essenciais.
 
-### 3.4 Decisões de produto consolidadas
+A separação é lógica, não uma exigência de criar muitos arquivos. Criar módulos somente quando houver responsabilidade concreta.
 
-As decisões abaixo estão aprovadas para a v0.1 e substituem as pendências anteriores:
+## 4. Doc Review e Tech Review — primeira entrega (31/12/2026)
 
-- **Modo de jogo:** single-player, com uma tela principal de investigação e radar abstrato.
-- **Localização:** usar localização aproximada do dispositivo quando autorizada e disponível. Em caso de recusa ou falha, oferecer modo simulado claramente identificado; não bloquear a experiência.
-- **Mapa:** não usar Leaflet, OpenStreetMap, tiles ou navegação na v0.1.
-- **Parâmetros iniciais:** até três sinais simultâneos, raio virtual de 100 m e distância crítica virtual de 8 m. Uma manifestação depende também de condição probabilística; proximidade sozinha não causa Game Over.
-- **Persistência:** Dexie/IndexedDB para preferências e histórico resumido de investigações; exportação/importação JSON. Não salvar coordenadas precisas, trajetos, coleção ou inventário.
-- **Câmera/AR:** fora da v0.1; avaliar somente na v0.2.
-- **Arquitetura:** React + TypeScript + Vite, CSS/SVG e módulos pequenos. Não criar backend, autenticação, multiplayer, serviços remotos ou abstrações prematuras.
+**Entrega analisada:** scaffold, interface mobile-first e radar simulado.  
+**Commit:** [782c4ae](https://github.com/josevitor10975/ghost-detector/commit/782c4aece4b9ce71dc686185c2c71a370868ab14)
 
-Essas escolhas deliberadamente limitam o projeto a um jogo pequeno. Os parâmetros poderão ser balanceados após testes, sem exigir nova arquitetura.
+### 4.1 Doc Review
 
-## 4. Gate de implementação
+<badge>Resultado: aprovado com correções documentais</badge>
 
-A implementação da v0.1 está liberada dentro dos limites documentados:
+Ressalvas identificadas e tratadas nesta atualização:
 
-- [x] README e especificação deixam claro que câmera/AR não fazem parte da v0.1.
-- [x] Captura/coleção não é tratada como objetivo central.
-- [x] A estrutura separa simulação e apresentação.
-- [x] Existe um processo de registro de implementação.
-- [ ] O responsável aprova as decisões de produto pendentes da seção 3.4.
-- [ ] O Gemini confirma o plano incremental e os comandos de validação antes de iniciar alterações extensas.
+- README misturava tecnologias planejadas ou descartadas com a stack efetivamente aprovada, incluindo Leaflet, OpenStreetMap e MediaDevices API.
+- README listava câmera, aparições em vídeo, coleção e mapas como itens incluídos na v0.1, embora estivessem fora do escopo.
+- Os parâmetros 3 sinais / 100 m / 8 m ainda apareciam como decisões abertas na especificação.
+- O gate de implementação mantinha caixas pendentes para decisões já consolidadas.
+- O histórico de implementação ainda continha SHA pendente, apesar do commit já existir.
 
-## 5. Como usar esta revisão
+A atualização do README separa tecnologias já implementadas das planejadas, remove contradições de escopo e deixa explícito o estado real do CI/CD. A especificação agora registra os parâmetros aprovados e a regra de uma tentativa de manifestação por aproximação. O Implementation Log terá seu SHA corrigido no registro desta revisão.
 
-Esta revisão aprova somente a v0.1 descrita nos documentos atuais; não autoriza recursos futuros nem expansão automática de escopo. Mudanças de stack, permissões, persistência, arquitetura ou escopo devem ser reavaliadas quando surgirem evidências concretas.
+### 4.2 Tech Review
 
-Após cada entrega relevante, o revisor deve verificar:
-- **Doc Review:** documentação atualizada, coerente e compatível com o comportamento entregue.
-- **Tech Review:** arquitetura, testes, segurança, privacidade, desempenho e manutenção.
-- **Evidence:** commits, comandos executados e resultados reais de lint, testes e build.
+<badge>Resultado: aprovado com pendência funcional</badge>
+
+Pontos positivos observados no código:
+
+- Domínio de entidades separado da apresentação.
+- Motor de simulação independente de React e das APIs do navegador.
+- Radar implementado com SVG e CSS, sem dependência visual adicional.
+- Parâmetros de simulação coerentes com o escopo: limite de três sinais, raio de 100 m e distância crítica de 8 m.
+- Relógio e gerador pseudoaleatório injetáveis, facilitando testes determinísticos.
+- Interface mobile-first com estados de investigação, feedback de intensidade e modo simulado identificado.
+- Acessibilidade básica com atributos ARIA e respeito a `prefers-reduced-motion`.
+
+Pendência funcional principal:
+
+- `evaluateManifestationCondition()` existe e possui testes, mas não está integrada ao ciclo `tickSimulation`. A proximidade crítica é registrada, porém ainda não produz o evento de manifestação nem encerra a investigação.
+- Ainda faltam manifestação visual, encerramento automático/Game Over e efeito sonoro.
+- O hook atual atualiza a simulação em intervalo de 500 ms; a tentativa probabilística deve ocorrer uma única vez na entrada da zona crítica, evitando sorteios repetidos em cada tick.
+- Geolocation, persistência Dexie, PWA e CI ainda são etapas posteriores.
+
+### 4.3 Evidências e limites da revisão
+
+O Implementation Log da entrega informa 17 testes aprovados, lint, build e verificação visual mobile. Esses resultados são registros do agente codificador. Não foram executados independentemente pelo revisor nesta análise; portanto, não são apresentados como validação independente.
+
+Não foi identificado workflow de GitHub Actions na estrutura consultada nesta entrega. CI/CD e deploy no Render permanecem não verificados.
+
+### 4.4 Próxima entrega recomendada
+
+Implementar somente o ciclo de manifestação e encerramento:
+
+1. Integrar a condição probabilística ao motor, com uma tentativa por entrada na zona crítica.
+2. Emitir evento explícito de manifestação.
+3. Encerrar a investigação automaticamente e apresentar Game Over.
+4. Reproduzir efeito sonoro curto, opcional e compatível com as políticas do navegador.
+5. Testar manifestação bem-sucedida, falha probabilística, encerramento e prevenção de eventos duplicados.
+
+Não iniciar Geolocation, persistência, PWA ou CI antes de concluir e revisar essa etapa. Não realizar refatoração ampla: a arquitetura atual é proporcional ao projeto.
+
+## 5. Gate e critérios para próximas revisões
+
+A v0.1 está liberada dentro do escopo documentado. Cada entrega relevante deve ser revisada com base em:
+
+- **Doc Review:** coerência entre README, especificação, estrutura, implementação e log.
+- **Tech Review:** arquitetura, comportamento, testes, segurança, privacidade e desempenho.
+- **Evidence:** commit, comandos executados e resultados verificáveis de lint, testes, build e deploy.
+
+Mudanças de escopo, stack, permissões, persistência ou infraestrutura exigem aprovação do responsável pelo projeto antes da implementação.
