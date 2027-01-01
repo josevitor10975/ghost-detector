@@ -108,4 +108,3 @@ Após cada entrega relevante, o revisor deve verificar:
 - **Doc Review:** documentação atualizada, coerente e compatível com o comportamento entregue.
 - **Tech Review:** arquitetura, testes, segurança, privacidade, desempenho e manutenção.
 - **Evidence:** commits, comandos executados e resultados reais de lint, testes e build.
-
