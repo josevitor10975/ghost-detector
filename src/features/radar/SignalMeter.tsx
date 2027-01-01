@@ -19,7 +19,7 @@ const LEVEL_LABELS: Record<SignalIntensityLevel, string> = {
 const LEVEL_TEXT_CLASSES: Record<SignalIntensityLevel, string> = {
   none: 'text-muted-foreground',
   low: 'text-signal',
-  moderate: 'text-signal',
+  moderate: 'text-signal-accent',
   high: 'text-signal-high',
   critical: 'text-destructive',
 };
@@ -28,10 +28,16 @@ function getSegmentTone(index: number): string {
   if (index >= 10) {
     return 'bg-destructive';
   }
-  if (index >= 7) {
+  if (index >= 8) {
     return 'bg-signal-high';
   }
-  return 'bg-signal';
+  if (index >= 5) {
+    return 'bg-signal-accent';
+  }
+  if (index >= 2) {
+    return 'bg-signal';
+  }
+  return 'bg-signal-dim';
 }
 
 export function SignalMeter({ intensity, level }: SignalMeterProps) {
@@ -56,7 +62,7 @@ export function SignalMeter({ intensity, level }: SignalMeterProps) {
         </span>
       </div>
 
-      <div className="grid h-1.5 grid-cols-12 gap-1" aria-hidden="true">
+      <div className="grid h-2 grid-cols-12 gap-1" aria-hidden="true">
         {Array.from({ length: TOTAL_SEGMENTS }, (_, index) => {
           const isLit = index < litSegments;
           return (
@@ -64,7 +70,7 @@ export function SignalMeter({ intensity, level }: SignalMeterProps) {
               key={index}
               className={cn(
                 'rounded-[2px] transition-colors duration-150',
-                isLit ? getSegmentTone(index) : 'bg-secondary',
+                isLit ? getSegmentTone(index) : 'bg-surface-elevated',
               )}
             />
           );

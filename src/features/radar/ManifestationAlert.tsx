@@ -25,7 +25,8 @@ export function ManifestationAlert({ manifestation, audioStatus }: Manifestation
 
   return (
     <Card
-      className="animate-in fade-in mx-auto flex w-full max-w-[380px] flex-col items-center gap-4 rounded-lg border border-destructive-border border-t-2 border-t-destructive bg-card px-6 py-8 text-center shadow-none ring-0 duration-200"
+      className="animate-in fade-in mx-auto flex w-full max-w-[380px] flex-col items-center gap-4 rounded-md border border-destructive-border border-t-2 border-t-destructive bg-surface px-6 py-8 text-center shadow-none ring-0 duration-200"
+      style={{ backgroundImage: 'var(--manifestation-surface-glow)' }}
       role="alert"
       aria-live="assertive"
       data-testid="game-over-screen"
@@ -37,21 +38,21 @@ export function ManifestationAlert({ manifestation, audioStatus }: Manifestation
             cy="90"
             r="74"
             fill="none"
-            stroke="#f3c4c4"
+            stroke="var(--destructive-border)"
             strokeWidth="1"
             strokeDasharray="3 4"
           />
-          <circle cx="90" cy="90" r="54" fill="none" stroke="#e4e4e2" strokeWidth="1" />
+          <circle cx="90" cy="90" r="54" fill="none" stroke="var(--border)" strokeWidth="1" />
 
-          {/* Minimalist editorial spectral silhouette (fine architectural contour, no decorative gradients) */}
+          {/* Minimalist technical spectral silhouette driven entirely by theme tokens */}
           <path
             d="M90 38 C68 38 56 54 56 78 L56 124 C63 118 70 126 77 121 C83 116 86 126 90 122 C94 126 97 116 103 121 C110 126 117 118 124 124 L124 78 C124 54 112 38 90 38 Z"
-            fill="#fef2f2"
-            stroke="#c81e1e"
+            fill="var(--destructive-soft)"
+            stroke="var(--destructive)"
             strokeWidth="1.75"
           />
-          <ellipse cx="79" cy="76" rx="4" ry="5.5" fill="#0a0a0a" />
-          <ellipse cx="101" cy="76" rx="4" ry="5.5" fill="#0a0a0a" />
+          <ellipse cx="79" cy="76" rx="4" ry="5.5" fill="var(--destructive)" />
+          <ellipse cx="101" cy="76" rx="4" ry="5.5" fill="var(--destructive)" />
         </svg>
       </div>
 
@@ -61,7 +62,7 @@ export function ManifestationAlert({ manifestation, audioStatus }: Manifestation
       </div>
 
       <p
-        className="m-0 rounded-md bg-destructive-soft px-3 py-1.5 text-xs font-medium text-destructive tabular-nums"
+        className="m-0 rounded-sm border border-destructive-border bg-destructive-soft px-3 py-1.5 text-xs font-medium text-destructive tabular-nums"
         data-testid="manifestation-detail"
       >
         Presença simulada a ~{Math.round(manifestation.distanceMeters)} m, setor{' '}

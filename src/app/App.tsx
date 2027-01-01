@@ -74,10 +74,10 @@ export function App({ investigationOptions }: AppProps = {}) {
                 variant="ghost"
                 size="sm"
                 className={cn(
-                  'h-8 gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors active:scale-[0.98]',
+                  'h-8 gap-1.5 rounded-md border border-transparent px-2.5 text-xs font-medium transition-colors active:scale-[0.98]',
                   isAudioOn
-                    ? 'text-foreground hover:bg-secondary'
-                    : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+                    ? 'text-foreground hover:border-border hover:bg-surface-elevated dark:hover:bg-surface-elevated'
+                    : 'text-muted-foreground hover:border-border hover:bg-surface-elevated hover:text-foreground dark:hover:bg-surface-elevated',
                 )}
                 onClick={toggleAudio}
                 disabled={!audioSupported}
@@ -103,14 +103,17 @@ export function App({ investigationOptions }: AppProps = {}) {
                 variant={isGameOver ? 'destructive' : isActive ? 'outline' : 'secondary'}
                 className={cn(
                   'h-7 gap-1.5 rounded-full px-3 text-xs font-medium',
-                  isActive && 'border-signal-border bg-signal-soft text-signal',
-                  isGameOver && 'border-destructive-border bg-destructive-soft text-destructive',
-                  !isActive && !isGameOver && 'bg-secondary text-muted-foreground',
+                  isActive && 'border-signal-border bg-signal-soft text-signal dark:bg-signal-soft',
+                  isGameOver &&
+                    'border-destructive-border bg-destructive-soft text-destructive dark:bg-destructive-soft',
+                  !isActive &&
+                    !isGameOver &&
+                    'border-border bg-surface text-muted-foreground dark:bg-surface',
                 )}
                 data-testid="investigation-status"
               >
                 {isActive && (
-                  <span className="size-1.5 rounded-full bg-signal" aria-hidden="true" />
+                  <span className="size-1.5 rounded-full bg-signal-accent" aria-hidden="true" />
                 )}
                 {statusLabel}
               </Badge>
@@ -146,8 +149,9 @@ export function App({ investigationOptions }: AppProps = {}) {
                   <span className="text-xs text-muted-foreground">Distância estimada</span>
                   <strong
                     className={cn(
-                      'text-3xl leading-none font-medium tracking-[-0.03em] text-foreground tabular-nums lg:text-4xl',
+                      'font-mono text-3xl leading-none font-medium tracking-[-0.03em] text-foreground tabular-nums lg:text-4xl',
                       isActive && snapshot.hasCriticalSignal && 'text-destructive',
+                      isActive && !snapshot.hasCriticalSignal && strongest && 'text-signal-accent',
                     )}
                     data-testid="closest-distance"
                   >
@@ -187,23 +191,38 @@ export function App({ investigationOptions }: AppProps = {}) {
                 level={isActive ? snapshot.overallLevel : 'none'}
               />
 
-              <p
+              <div
                 className={cn(
-                  'm-0 min-h-10 rounded-r-md border-l-2 px-3 py-2 text-xs leading-relaxed',
+                  'flex min-h-11 items-center gap-2.5 rounded-sm border border-border border-l-2 bg-surface px-3.5 py-2.5 font-mono text-xs leading-relaxed',
                   isGameOver
-                    ? 'border-l-destructive bg-destructive-soft text-destructive'
-                    : isActive
-                      ? 'border-l-signal bg-secondary/75 text-foreground'
-                      : 'border-l-border bg-secondary/60 text-muted-foreground',
+                    ? 'border-destructive-border border-l-destructive bg-destructive-soft text-destructive'
+                    : snapshot.hasCriticalSignal && isActive
+                      ? 'border-l-destructive text-foreground'
+                      : isActive
+                        ? 'border-l-signal text-foreground'
+                        : 'border-l-border text-muted-foreground',
                 )}
                 role="status"
                 aria-live="polite"
                 data-testid="event-log"
               >
-                {lastEvent
-                  ? lastEvent.message
-                  : 'Inicie uma investigação para ativar a varredura simulada.'}
-              </p>
+                <span
+                  className={cn(
+                    'size-1.5 shrink-0 rounded-full',
+                    isGameOver || (snapshot.hasCriticalSignal && isActive)
+                      ? 'bg-destructive'
+                      : isActive
+                        ? 'bg-signal'
+                        : 'bg-muted-foreground/50',
+                  )}
+                  aria-hidden="true"
+                />
+                <span>
+                  {lastEvent
+                    ? lastEvent.message
+                    : 'Inicie uma investigação para ativar a varredura simulada.'}
+                </span>
+              </div>
             </div>
 
             <div className="pt-1">
@@ -213,7 +232,7 @@ export function App({ investigationOptions }: AppProps = {}) {
                   type="button"
                   variant="outline"
                   size="lg"
-                  className="h-12 w-full gap-2 rounded-lg border-destructive-border bg-background text-sm font-medium text-destructive transition-colors hover:bg-destructive-soft hover:text-destructive active:scale-[0.99]"
+                  className="h-12 w-full gap-2 rounded-md border-destructive-border bg-surface text-sm font-medium text-destructive transition-colors hover:bg-destructive-soft hover:text-destructive active:scale-[0.99] dark:border-destructive-border dark:bg-surface dark:hover:bg-destructive-soft"
                   onClick={stop}
                 >
                   <Square className="size-3.5" aria-hidden="true" />
@@ -225,7 +244,7 @@ export function App({ investigationOptions }: AppProps = {}) {
                   type="button"
                   variant="default"
                   size="lg"
-                  className="h-12 w-full gap-2 rounded-lg text-sm font-medium transition-colors active:scale-[0.99]"
+                  className="h-12 w-full gap-2 rounded-md bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:scale-[0.99]"
                   onClick={start}
                 >
                   {status === 'ended' ? (
@@ -249,13 +268,13 @@ export function App({ investigationOptions }: AppProps = {}) {
         <Separator />
         <div className="grid grid-cols-1 gap-1.5 lg:grid-cols-2 lg:gap-8">
           <p className="m-0 max-w-[68ch]">
-            <strong className="font-medium text-foreground">Simulação fictícia:</strong> todos os
-            sinais, distâncias e entidades são simulados para entretenimento.
+            <strong className="font-medium text-secondary-foreground">Simulação fictícia:</strong>{' '}
+            todos os sinais, distâncias e entidades são simulados para entretenimento.
           </p>
           <p className="m-0 max-w-[68ch]">
-            <strong className="font-medium text-foreground">Segurança:</strong> pare em um local
-            seguro para olhar a tela. Nunca atravesse ruas, corra ou entre em propriedades privadas
-            ou áreas restritas.
+            <strong className="font-medium text-secondary-foreground">Segurança:</strong> pare em um
+            local seguro para olhar a tela. Nunca atravesse ruas, corra ou entre em propriedades
+            privadas ou áreas restritas.
           </p>
         </div>
       </footer>

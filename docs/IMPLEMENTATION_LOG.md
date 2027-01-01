@@ -537,6 +537,64 @@ Executar um redesign consistente, editorial e com identidade própria da interfa
 ### Deploy
 - NOT CHECKED (aguarda CI no GitHub Actions e sincronização automática do Render após o push).
 
+## 2027-01-01 — Dark Scientific Instrument Redesign
+
+### Objetivo
+Estabelecer o tema escuro padrão (**Dark Scientific Instrument**) com identidade própria de instrumento científico/terminal minimalista de monitoramento paranormal, com detalhes controlados em verde esmeralda e verde-limão, preservando integralmente a arquitetura editorial responsiva, os componentes `shadcn/ui` e todas as regras de negócio, simulação, radar, áudio e Game Over.
+
+### Skills utilizadas
+- **`frontend-design`** (`.agents/skills/frontend-design/SKILL.md`, `anthropics/skills`, commit `719bc4d770751e89b8937629f83a2f87bcdef070`, espelhada no catálogo de skills do Antigravity): lida integralmente antes da implementação e aplicada para manter um único protagonista visual (o radar), eliminar cards SaaS desnecessários, preservar tipografia em sentence case sem middle dots decorativos e manter iluminação sutil sem excesso de neon.
+- **`web-app-development`** (skill interna do Antigravity): consultada como referência de responsividade, semântica HTML e hierarquia visual.
+- Nenhuma nova skill ou dependência npm foi instalada.
+
+### Decisões visuais
+- **Dark Theme absoluto (`<html class="dark">`, `color-scheme: dark`):** carvão profundo (`#080B09`), grafite de superfície (`#101612`), superfície elevada (`#151D17`) e bordas calibradas (`#243329`), com texto principal `#F1F5F2` e secundário `#89958C` (contraste > 5.7:1, acima de WCAG AA).
+- **Gradientes verdes funcionais e contidos (sem neon excessivo):** leve wash radial superior no fundo (`--ambient-canvas-glow`, 6% de opacidade), halo discreto atrás do disco do radar (`--radar-ambient-halo`, 11% no centro, alternando para `--radar-critical-halo` em estado crítico) e sweep do radar em gradiente esmeralda-para-limão (`--signal` → `--signal-accent`).
+- **Rampa escalonada no medidor de intensidade:** transição funcional ao longo dos 12 segmentos (`--signal-dim` → `--signal` → `--signal-accent` → `--signal-high` → `--destructive`) sobre trilho `--surface-elevated`.
+- **Console técnico de eventos:** faixa de status em `--surface` com borda fina `--border`, acento lateral esquerdo semântico (verde em operação ativa, vermelho em proximidade crítica/Game Over) e ponto indicador discreto com tipografia `font-mono`.
+- **Controles semânticos:** botão primário em verde de sinal (`--primary: #39D879` com texto `#05140A`, contraste > 10.5:1) para iniciar/reiniciar investigação; botão de encerramento em superfície grafite com borda e texto em vermelho crítico (`--destructive: #F05252`).
+- **Centralização total de tokens:** auditoria confirmou zero valores hexadecimais hardcoded em `src/app/` e `src/features/` — inclusive gradientes e traços SVG referenciam variáveis CSS de `src/styles/globals.css`.
+
+### Tokens criados ou modificados (`src/styles/globals.css`)
+- Superfícies e texto: `--background` (`#080b09`), `--surface` (`#101612`), `--surface-elevated` (`#151d17`), `--card` (`#101612`), `--foreground` (`#f1f5f2`), `--muted-foreground` (`#89958c`), `--border` (`#243329`), `--ring` (`#8bffac`).
+- Sinal e ação: `--primary` (`#39d879`), `--primary-hover` (`#52e38d`), `--primary-foreground` (`#05140a`), `--signal-dim` (`#21854a`), `--signal` (`#39d879`), `--signal-accent` (`#8bffac`), `--signal-soft`, `--signal-border`, `--signal-high` (`#e5a93b`).
+- Crítico e Game Over: `--destructive` (`#f05252`), `--destructive-soft`, `--destructive-border`.
+- Geometria do radar e iluminação: `--radar-well-center`, `--radar-well-mid`, `--radar-well-edge`, `--radar-ring-outer`, `--radar-ring`, `--radar-axis`, `--radar-tick`, `--radar-tick-major`, `--radar-cardinal`, `--radar-scale`, `--radar-critical-fill`, `--radar-critical-fill-alert`, `--radar-critical-stroke`, `--ambient-canvas-glow`, `--radar-ambient-halo`, `--radar-critical-halo`, `--manifestation-surface-glow`.
+
+### Componentes alterados
+- `App` (`src/app/App.tsx`) — cabeçalho em tema escuro, leitura principal em `font-mono` destacada em `--signal-accent` durante detecção ativa, console técnico de eventos com indicador de estado, CTA verde para iniciar/reiniciar e botão vermelho discreto para encerrar.
+- `RadarDisplay` (`src/features/radar/RadarDisplay.tsx`, `RadarDisplay.css`) — disco escuro integrado ao fundo com halo funcional sutil, gradiente esmeralda-limão no sweep e todos os traços SVG dirigidos exclusivamente por tokens CSS.
+- `SignalMeter` (`src/features/radar/SignalMeter.tsx`) — transição escalonada de intensidade em 12 segmentos (`--signal-dim` → `--signal` → `--signal-accent` → `--signal-high` → `--destructive`).
+- `ManifestationAlert` (`src/features/radar/ManifestationAlert.tsx`) — estado crítico de Game Over em superfície grafite com iluminação superior vermelha controlada e silhueta SVG dirigida por tokens CSS.
+
+### Arquivos modificados
+- `index.html` (`class="dark"`, `theme-color` `#080B09` e favicon SVG escuro com agulha esmeralda-limão)
+- `src/styles/globals.css`
+- `src/app/App.tsx`
+- `src/features/radar/RadarDisplay.tsx`
+- `src/features/radar/RadarDisplay.css`
+- `src/features/radar/SignalMeter.tsx`
+- `src/features/radar/ManifestationAlert.tsx`
+- `README.md`
+- `docs/PROJECT_STRUCTURE.md`
+- `docs/IMPLEMENTATION_LOG.md`
+
+### Validação
+- Format: PASS (`npm run format:check`)
+- Lint: PASS (`npm run lint` — 0 erros, 0 warnings)
+- Testes: PASS (`npm test` — 3 arquivos, 28 testes aprovados em 3.20s, cobrindo `idle`, `active`, `ended`, `Game Over` e áudio indisponível/bloqueado)
+- Build: PASS (`npm run build` — `tsc --noEmit` + `vite build`, 2402 módulos em 4.54s)
+- Auditoria de tokens: PASS (`ZERO HARDCODED HEX IN COMPONENTS` em `src/app` e `src/features`)
+- Verificação visual mobile (`390×844`) e desktop (`1280×800`): PASS nos estados `idle`, `active` e `ended` (0 erros de console, zero overflow horizontal, desktop em 2 colunas sem scroll vertical, alto contraste e controle de áudio validado); estado `Game Over` validado por testes automatizados de componentes (não forçado manualmente no navegador para manter intactas as regras probabilísticas da simulação)
+
+### Commit
+- SHA: registrado no histórico da branch `main` no commit desta entrega.
+- Mensagem: `feat: redesign UI with dark scientific instrument theme`
+
+### Deploy
+- NOT CHECKED (aguarda CI no GitHub Actions e sincronização automática do Render após o push).
+
+
 
 
 

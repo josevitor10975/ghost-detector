@@ -9,7 +9,7 @@
 ## Status do projeto
 
 - **Versão:** 0.1.0 em desenvolvimento.
-- **Etapa concluída:** scaffold inicial, radar em modo simulado, manifestação condicional, encerramento automático (Game Over), efeito sonoro opcional via Web Audio API e redesign editorial em White Theme minimalista com Tailwind CSS v4 e shadcn/ui.
+- **Etapa concluída:** scaffold inicial, radar em modo simulado, manifestação condicional, encerramento automático (Game Over), efeito sonoro opcional via Web Audio API e redesign **Dark Scientific Instrument** com Tailwind CSS v4 e shadcn/ui.
 - **Próxima etapa:** integração da Geolocation API com fallback simulado, seguida de persistência local (Dexie.js) e PWA.
 - **Plataforma-alvo:** navegadores móveis, com suporte PWA planejado para a v0.1.
 - **Repositório:** https://github.com/josevitor10975/ghost-detector
@@ -35,7 +35,7 @@ O radar é abstrato: não é um mapa geográfico e não oferece navegação. Câ
 
 ### Incluído
 
-- Interface mobile-first e responsiva (White Theme editorial minimalista, com composição em 2 colunas no desktop).
+- Interface mobile-first e responsiva (**Dark Scientific Instrument**, com composição em 2 colunas no desktop).
 - Radar abstrato com sinais simulados.
 - Até três entidades/sinais simultâneos.
 - Raio virtual de geração de 100 m.
@@ -77,7 +77,7 @@ A proximidade crítica não provoca Game Over automaticamente. A manifestação 
 | Interface | React 19 | Componentes e composição da aplicação |
 | Linguagem | TypeScript 5.8 | Lógica e tipagem |
 | Desenvolvimento/build | Vite 6 | Servidor local e compilação |
-| Estilização | Tailwind CSS v4 (`@tailwindcss/vite`) + CSS3 | White Theme editorial minimalista com tokens semânticos, responsividade e animações funcionais |
+| Estilização | Tailwind CSS v4 (`@tailwindcss/vite`) + CSS3 | Tema **Dark Scientific Instrument** com tokens semânticos centralizados, gradientes funcionais sutis e responsividade |
 | Design system | shadcn/ui (`radix-nova`) + Lucide React | Componentes locais seletivos (`Button`, `Card`, `Badge`, `Separator`) e ícones simples |
 | Radar | SVG + CSS | Representação visual autoral dos sinais e da manifestação |
 | Áudio | Web Audio API | Efeito sonoro curto e opcional na manifestação |

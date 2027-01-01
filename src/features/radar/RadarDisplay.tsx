@@ -46,28 +46,48 @@ export function RadarDisplay({
   return (
     <section className="flex flex-col items-center gap-4" aria-label="Visor do radar">
       <div className="relative flex w-full items-center justify-center">
+        {/* Subtle functional atmospheric halo behind the circular instrument well */}
+        <div
+          className={cn(
+            'radar-stage-halo pointer-events-none absolute inset-0 mx-auto aspect-square w-full max-w-[360px] transition-opacity duration-500 lg:max-w-[468px]',
+            hasCriticalSignal
+              ? 'radar-stage-halo--critical opacity-100'
+              : isActive
+                ? 'opacity-100'
+                : 'opacity-45',
+          )}
+          aria-hidden="true"
+        />
+
         <svg
-          className="radar-svg block aspect-square w-full max-w-[320px] lg:max-w-[420px]"
+          className="radar-svg relative block aspect-square w-full max-w-[320px] lg:max-w-[420px]"
           viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}
           role="img"
           aria-label={ariaLabel}
         >
           <defs>
+            <radialGradient id="radar-well-gradient" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="var(--radar-well-center)" />
+              <stop offset="68%" stopColor="var(--radar-well-mid)" />
+              <stop offset="100%" stopColor="var(--radar-well-edge)" />
+            </radialGradient>
             <linearGradient id="radar-sweep-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#15803d" stopOpacity="0" />
-              <stop offset="100%" stopColor="#15803d" stopOpacity="0.18" />
+              <stop offset="0%" stopColor="var(--signal)" stopOpacity="0" />
+              <stop offset="72%" stopColor="var(--signal)" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="var(--signal-accent)" stopOpacity="0.28" />
             </linearGradient>
             <clipPath id="radar-disc-clip">
               <circle cx={CENTER} cy={CENTER} r={RADAR_RADIUS} />
             </clipPath>
           </defs>
 
-          {/* Outer hairline frame & crisp flat instrument disc */}
+          {/* Outer hairline frame & integrated dark instrument well */}
           <circle cx={CENTER} cy={CENTER} r={RADAR_RADIUS + 12} className="radar-outer-ring" />
           <circle
             cx={CENTER}
             cy={CENTER}
             r={RADAR_RADIUS}
+            fill="url(#radar-well-gradient)"
             className={cn(
               'radar-disc',
               isActive && 'radar-disc--active',
@@ -131,7 +151,7 @@ export function RadarDisplay({
             className={cn('radar-critical-ring', hasCriticalSignal && 'radar-critical-ring--alert')}
           />
 
-          {/* Functional rotating radar sweep */}
+          {/* Controlled emerald-to-lime rotating sweep */}
           {isActive && (
             <g clipPath="url(#radar-disc-clip)">
               <g className="radar-sweep-arm">
@@ -207,7 +227,7 @@ export function RadarDisplay({
 
         {!isActive && (
           <div
-            className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md border border-border bg-background px-3.5 py-1.5 text-center text-xs font-medium whitespace-nowrap text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md border border-border bg-surface px-3.5 py-1.5 text-center text-xs font-medium whitespace-nowrap text-muted-foreground"
             aria-hidden="true"
           >
             {status === 'ended' ? 'Varredura encerrada' : 'Radar em espera'}
@@ -220,13 +240,24 @@ export function RadarDisplay({
         aria-hidden="true"
       >
         <div className="flex items-center gap-4">
-          <span>Raio {detectionRadiusMeters} m</span>
+          <span>
+            Raio{' '}
+            <span className="font-mono text-secondary-foreground">{detectionRadiusMeters}m</span>
+          </span>
           <span className={cn(hasCriticalSignal && 'font-medium text-destructive')}>
-            Zona crítica {criticalDistanceMeters} m
+            Zona crítica{' '}
+            <span className={cn('font-mono', !hasCriticalSignal && 'text-secondary-foreground')}>
+              {criticalDistanceMeters}m
+            </span>
           </span>
         </div>
-        <span className={cn(visibleSignals.length > 0 && isActive && 'font-medium text-signal')}>
-          {visibleSignals.length} de {maxEntities} sinais
+        <span
+          className={cn(
+            'font-mono',
+            visibleSignals.length > 0 && isActive && 'font-medium text-signal',
+          )}
+        >
+          {visibleSignals.length}/{maxEntities} sinais
         </span>
       </div>
     </section>
