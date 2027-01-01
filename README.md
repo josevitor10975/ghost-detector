@@ -199,18 +199,19 @@ Seções principais propostas:
 
 Essas limitações mantêm a primeira versão focada e leve. Recursos adicionais poderão ser reavaliados em versões futuras, conforme a necessidade.
 
-## Infraestrutura e entrega
+## Infraestrutura e entrega contínua (CI/CD)
 
-- GitHub será o repositório de código e fonte de verdade do projeto.
-- A branch principal de desenvolvimento será `main`.
-- GitHub Actions executará verificações, testes e validação do build.
-- **Render Static Site** será o host oficial da aplicação em produção.
-- O deploy será integrado ao repositório GitHub e acompanhará a branch `main`.
-- A aplicação será publicada a partir do diretório `dist/`, gerado pelo Vite.
-- Comando de build esperado: `npm ci && npm run build`.
-- O deploy de produção deverá ocorrer após as verificações de CI serem aprovadas.
-- HTTPS será fornecido pelo Render; domínio personalizado poderá ser configurado posteriormente.
-- O build de produção não deverá depender de um servidor de aplicação persistente.
+O fluxo de desenvolvimento e publicação utiliza o GitHub como fonte de verdade, GitHub Actions para integração contínua (CI) e Render para entrega contínua e hospedagem (CD).
+
+### Fluxo de desenvolvimento e publicação
+
+1. **Implementação — Gemini:** o agente codificador analisa o projeto, implementa somente o escopo aprovado, executa verificações locais, atualiza a documentação afetada e prepara um commit.
+2. **Versionamento — GitHub:** o agente envia o commit diretamente para a branch principal `main`.
+3. **Integração contínua — GitHub Actions:** um push na branch `main` dispara o workflow de CI, que instala as dependências, executa lint, testes automatizados e valida o build de produção.
+4. **Entrega contínua — Render:** a integração nativa com GitHub detecta o push na branch `main` e inicia o processo de deploy. O Render deverá ser configurado para aguardar a aprovação dos checks de CI antes de publicar.
+5. **Produção:** após a validação, o Render constrói e publica a aplicação estática. A nova versão fica disponível aos usuários por HTTPS.
+
+GitHub Actions e Render reagem ao mesmo push, mas têm responsabilidades distintas: Actions valida a alteração; Render detecta a atualização do repositório e executa o deploy. **O GitHub Actions não precisa enviar um Deploy Hook ou uma requisição ao Render** neste modelo.
 
 ### Configuração do Render
 
@@ -221,10 +222,14 @@ Essas limitações mantêm a primeira versão focada e leve. Recursos adicionais
 | Branch de produção | `main` |
 | Build Command | `npm ci && npm run build` |
 | Publish Directory | `dist` |
+| Deploy automático | Ativado para push na `main` |
+| Deploy após CI | Aguardar checks de CI aprovados |
+
+O Render executará seu próprio build para gerar os arquivos publicados em `dist/`. O build executado no GitHub Actions funciona como validação independente; portanto, o projeto poderá ser compilado mais de uma vez no fluxo.
 
 Se a aplicação adotar roteamento client-side com React Router, deverá ser configurada uma regra de rewrite para direcionar rotas da SPA a `/index.html`.
 
-O Render será responsável por hospedar os arquivos estáticos; não será necessário manter VPS, container ou servidor Node.js persistente para o MVP. O pipeline de CI do GitHub Actions continuará responsável pelas verificações automatizadas. A configuração final dos comandos deverá acompanhar os scripts e dependências realmente presentes no projeto.
+O Render será responsável por hospedar os arquivos estáticos; não será necessário manter VPS, container ou servidor Node.js persistente para o MVP. A configuração final dos comandos deverá acompanhar os scripts e dependências realmente presentes no projeto.
 
 Os tiles do mapa são fornecidos por um serviço externo e podem exigir conexão com a internet. A atribuição do OpenStreetMap e as políticas de uso do provedor de tiles deverão ser respeitadas.
 
@@ -247,15 +252,26 @@ O MVP estará pronto para a primeira publicação quando:
 
 ## Responsabilidades de implementação
 
-O agente de programação será responsável por:
+O agente codificador utilizado no projeto será o **Gemini**. Suas responsabilidades são:
 
-- Implementar a arquitetura aprovada.
-- Instalar e configurar dependências.
-- Criar a estrutura da aplicação e seus módulos.
-- Implementar testes automatizados.
-- Manter README e demais documentações atualizados.
-- Realizar commits e enviar alterações para a branch `main`.
-- Configurar e validar o deploy no Render por meio da integração disponível.
+- Analisar a estrutura e os padrões existentes antes de alterar o código.
+- Implementar somente os requisitos e o escopo aprovados.
+- Instalar e configurar dependências necessárias, justificando mudanças relevantes na stack.
+- Criar e manter testes automatizados pertinentes às alterações.
+- Executar localmente as verificações disponíveis, incluindo lint, testes e build.
+- Corrigir falhas identificadas antes de enviar as alterações.
+- Atualizar o README e outras documentações afetadas pela implementação.
+- Revisar o estado final das alterações e preparar commits descritivos.
+- Enviar commits diretamente para a branch principal `main`.
+
+### Responsabilidades da automação
+
+- **GitHub:** armazenar o código e o histórico de commits; a branch `main` é a fonte de verdade.
+- **GitHub Actions (CI):** iniciar automaticamente após push na `main`, instalar dependências e executar lint, testes e build.
+- **Render (CD):** detectar push na `main` pela integração com GitHub, aguardar os checks de CI configurados e publicar a aplicação após a aprovação.
+- **Responsável pelo projeto:** revisar decisões de arquitetura, escopo, segurança e alterações de infraestrutura.
+
+O agente codificador não deve considerar um push como confirmação de que a aplicação foi publicada. O resultado do CI deve ser verificado no GitHub Actions e o resultado do deploy, no Render.
 
 As decisões de arquitetura e o escopo permanecem sujeitos à revisão do responsável pelo projeto. Decisões técnicas relevantes e desvios da proposta devem ser documentados com suas justificativas. Não ampliar o MVP nem adicionar infraestrutura sem aprovação.
 
