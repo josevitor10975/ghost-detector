@@ -45,9 +45,9 @@ Esses comportamentos são elementos de suspense e variedade. Não representam at
 
 ### 3.4 Manifestação e evento de susto
 
-Uma entidade pode entrar em uma distância crítica **simulada** e provocar um evento de susto:
+Na primeira versão, a manifestação acontece na própria interface do jogo, sem exigir acesso à câmera. Uma entidade pode entrar em uma distância crítica **simulada** e provocar um evento de susto:
 
-1. A entidade aparece repentinamente na tela.
+1. A entidade aparece repentinamente na interface.
 2. O aplicativo reproduz um efeito sonoro curto, como um “buuuh”.
 3. A interface apresenta a mensagem **GAME OVER**.
 4. A investigação atual é encerrada.
@@ -55,6 +55,16 @@ Uma entidade pode entrar em uma distância crítica **simulada** e provocar um e
 O evento deve acontecer somente quando as condições definidas pela simulação forem satisfeitas, incluindo a proximidade crítica e a manifestação da entidade. Nem toda aproximação precisa provocar esse resultado.
 
 O Game Over é uma consequência narrativa e lúdica. Não representa dano físico, ataque real ou ameaça ao jogador.
+
+### 3.5 Evolução visual: radar e câmera
+
+O sistema de entidades será desenvolvido em etapas. O radar permanece como instrumento principal de detecção, inclusive nas versões que adicionarem manifestações pela câmera.
+
+- **Versão 0.1 — Radar:** entidades são representadas por pontos ou indicadores no radar. O jogador acompanha distância e intensidade do sinal. Os eventos de manifestação acontecem na interface do jogo, sem composição com a câmera.
+- **Versão 0.2 — Manifestações na câmera:** entidades também podem ser representadas por imagens PNG com transparência, sobrepostas à imagem da câmera do dispositivo. Inicialmente, as aparições visuais devem respeitar as condições de proximidade comunicadas pelo detector.
+- **Versão 0.3 — Comportamentos avançados:** poderão ser experimentadas manifestações menos previsíveis, incluindo aparições que não correspondam à distância indicada de forma literal. Essas ocorrências precisam obedecer a regras internas deliberadas e apresentar feedback coerente, para que não pareçam erros ou dessincronização do detector.
+
+As versões 0.2 e 0.3 são evoluções planejadas, não requisitos para concluir a primeira entrega. A implementação deve manter separada a lógica de simulação das entidades da forma como elas são apresentadas (radar, interface ou câmera), evitando acoplamento que dificulte essa evolução.
 
 ## 4. O que não faz parte do MVP
 
@@ -98,7 +108,7 @@ A implementação do MVP deverá permitir verificar que:
 6. O Game Over encerra a investigação atual, sem apagar automaticamente o progresso persistente.
 7. O jogador pode ignorar ou interromper uma investigação.
 8. A interface não orienta o jogador a atravessar ruas, correr ou entrar em locais privados ou perigosos.
-9. Se localização, câmera, áudio ou sensores não estiverem disponíveis ou forem negados, o aplicativo informa a limitação e mantém uma experiência degradada utilizável sempre que possível.
+9. Na versão 0.1, a experiência principal funciona sem depender da câmera; se localização ou áudio não estiverem disponíveis ou forem negados, o aplicativo informa a limitação e mantém uma experiência degradada utilizável sempre que possível.
 
 ## 8. Decisões ainda abertas
 
@@ -108,7 +118,8 @@ Este documento registra as decisões funcionais tomadas até agora. Os detalhes 
 - Raios de detecção e distância crítica de manifestação.
 - Frequência, duração e probabilidade dos comportamentos.
 - Como a posição virtual das entidades é gerada e atualizada.
-- Se a manifestação visual usará câmera/realidade aumentada ou uma tela própria.
+- Detalhes técnicos e visuais da sobreposição de PNGs na câmera, previstos para a versão 0.2.
+- Regras específicas para manifestações avançadas e inesperadas, previstas para a versão 0.3.
 - Conteúdo e formato do registro de investigações concluídas ou interrompidas.
 - Regras de reinício após Game Over.
 
