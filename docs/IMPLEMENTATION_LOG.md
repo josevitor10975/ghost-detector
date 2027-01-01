@@ -88,7 +88,6 @@ Consolidar as decisões de produto, estrutura do projeto, revisão documental/t�
 - SHA: será preenchido após o commit desta documentação.
 - Mensagem: documentação de preparação da v0.1.
 
-
 ## 2026-12-31 — Consolidação do escopo e resolução de inconsistências documentais
 
 ### Objetivo
