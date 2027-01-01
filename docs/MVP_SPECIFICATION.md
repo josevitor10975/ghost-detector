@@ -130,4 +130,6 @@ O agente codificador não deve inventar decisões de produto que alterem a ident
 - [README.md](../README.md): visão geral, stack, arquitetura, privacidade e infraestrutura.
 - Este documento: mecânicas e critérios funcionais do MVP.
 - [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md): estrutura de diretórios, catálogo e pipeline de criação de recursos visuais.
+- [REVIEW.md](REVIEW.md): revisão documental e técnica e condições para iniciar a implementação.
+- [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md): registro das entregas e validações realizadas pelo agente codificador.
 - [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md): processo de desenvolvimento, CI e publicação, quando esse documento estiver disponível.
