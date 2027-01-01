@@ -1,7 +1,15 @@
-import { useInvestigation } from '../features/exploration/useInvestigation';
+import {
+  useInvestigation,
+  type UseInvestigationOptions,
+} from '../features/exploration/useInvestigation';
+import { ManifestationAlert } from '../features/radar/ManifestationAlert';
 import { RadarDisplay } from '../features/radar/RadarDisplay';
 import { SignalMeter } from '../features/radar/SignalMeter';
 import '../styles/App.css';
+
+export interface AppProps {
+  investigationOptions?: UseInvestigationOptions;
+}
 
 function formatElapsed(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -9,35 +17,87 @@ function formatElapsed(seconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function App() {
-  const { status, snapshot, lastEvent, elapsedSeconds, config, start, stop } = useInvestigation();
+export function App({ investigationOptions }: AppProps = {}) {
+  const {
+    status,
+    isGameOver,
+    manifestation,
+    snapshot,
+    lastEvent,
+    elapsedSeconds,
+    config,
+    audioEnabled,
+    audioSupported,
+    audioStatus,
+    toggleAudio,
+    start,
+    stop,
+  } = useInvestigation(investigationOptions);
 
   const isActive = status === 'active';
   const strongest = snapshot.strongestSignal;
 
-  const statusLabel = status === 'active' ? 'Ativa' : status === 'ended' ? 'Encerrada' : 'Pronto';
+  const statusLabel = isGameOver
+    ? 'Game Over'
+    : status === 'active'
+      ? 'Ativa'
+      : status === 'ended'
+        ? 'Encerrada'
+        : 'Pronto';
+
+  const statusClass = isGameOver ? 'status-tag--gameover' : `status-tag--${status}`;
+
+  const audioButtonLabel = !audioSupported
+    ? 'Sem áudio'
+    : audioEnabled
+      ? 'Som: Ligado'
+      : 'Som: Mudo';
 
   return (
     <div className="app-shell">
       <header className="instrument-header">
-        <div className="instrument-header__identity">
+        <div className="instrument-header__row">
           <h1 className="instrument-title">Ghost Detector</h1>
-          <p className="instrument-subtitle">v0.1 · Radar em modo simulado</p>
+          <span className={`status-tag ${statusClass}`} data-testid="investigation-status">
+            {statusLabel}
+          </span>
         </div>
-        <span className={`status-tag status-tag--${status}`} data-testid="investigation-status">
-          {statusLabel}
-        </span>
+
+        <div className="instrument-header__row">
+          <p className="instrument-subtitle">v0.1 · Radar em modo simulado</p>
+          <button
+            id="audio-toggle-btn"
+            type="button"
+            className={`audio-toggle ${audioEnabled && audioSupported ? 'audio-toggle--on' : ''}`}
+            onClick={toggleAudio}
+            disabled={!audioSupported}
+            aria-pressed={audioEnabled && audioSupported}
+            aria-label={
+              !audioSupported
+                ? 'Áudio indisponível neste navegador'
+                : audioEnabled
+                  ? 'Desativar efeito sonoro'
+                  : 'Ativar efeito sonoro'
+            }
+          >
+            {audioButtonLabel}
+          </button>
+        </div>
       </header>
 
       <main className="instrument-main">
-        <RadarDisplay
-          status={status}
-          signals={snapshot.signals}
-          detectionRadiusMeters={config.detectionRadiusMeters}
-          criticalDistanceMeters={config.criticalDistanceMeters}
-          maxEntities={config.maxEntities}
-          hasCriticalSignal={snapshot.hasCriticalSignal}
-        />
+        {isGameOver && manifestation ? (
+          <ManifestationAlert manifestation={manifestation} audioStatus={audioStatus} />
+        ) : (
+          <RadarDisplay
+            status={status}
+            signals={snapshot.signals}
+            detectionRadiusMeters={config.detectionRadiusMeters}
+            criticalDistanceMeters={config.criticalDistanceMeters}
+            maxEntities={config.maxEntities}
+            hasCriticalSignal={snapshot.hasCriticalSignal}
+          />
+        )}
 
         <section className="telemetry-panel" aria-label="Leituras do detector">
           <div className="telemetry-grid">
@@ -94,7 +154,11 @@ export function App() {
               className="control-btn control-btn--start"
               onClick={start}
             >
-              {status === 'ended' ? 'Nova investigação' : 'Iniciar investigação'}
+              {isGameOver
+                ? 'Iniciar nova investigação'
+                : status === 'ended'
+                  ? 'Nova investigação'
+                  : 'Iniciar investigação'}
             </button>
           )}
         </div>

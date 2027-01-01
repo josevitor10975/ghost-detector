@@ -285,3 +285,66 @@ Preparar a validação automatizada e o deploy contínuo da aplicação estátic
 
 ### Pendência
 Aprovar o plano inicial do Blueprint no Render para criar o Static Site e iniciar a primeira publicação. Após a aprovação, pushes subsequentes em `main` serão sincronizados automaticamente, condicionados aos checks de CI.
+
+## 2027-01-01 — Etapa 2 da v0.1: manifestação, Game Over e áudio opcional
+
+### Objetivo
+Integrar `evaluateManifestationCondition()` ao ciclo da simulação com no máximo uma tentativa por entrada na zona crítica, encerrar automaticamente a investigação com estado visual de Game Over e adicionar efeito sonoro curto e opcional via Web Audio API, mantendo a arquitetura atual sem novas dependências.
+
+### Implementado
+- Integração de `evaluateManifestationCondition()` em `tickSimulation()` (`src/features/entities/simulation/simulation.ts`), avaliando no máximo uma tentativa por entrada de cada entidade visível na zona crítica (`<= 8 m`) por meio da flag `criticalAttempted` (resetada apenas quando a entidade sai da zona crítica).
+- Emissão de evento explícito `entity_manifested`, registro de `manifestation` (`entityId`, `distanceMeters`, `bearingDegrees`, `cardinalDirection`, `timestamp`) e `endReason: 'manifestation'` no estado da simulação, encerrando automaticamente a investigação (`status: 'ended'`, `entities: []`) e retornando imediatamente para impedir eventos duplicados no mesmo tick ou em ticks subsequentes.
+- Adaptador opcional de áudio em `src/lib/manifestationAudio.ts` usando Web Audio API nativa (síntese curta de ~0,62 s com glide descendente e filtro low-pass), respeitando políticas de autoplay (`unlock()` no gesto do usuário ao iniciar investigação ou ativar som) e degradando silenciosamente sem erros quando não suportado ou bloqueado.
+- Atualização de `useInvestigation.ts` com controle de áudio opcional (`audioEnabled`, `audioSupported`, `audioStatus`, `toggleAudio`), exposição de `isGameOver`/`manifestation`/`endReason` e proteção contra reprodução duplicada do efeito sonoro para a mesma manifestação.
+- Componente visual de manifestação e Game Over (`src/features/radar/ManifestationAlert.tsx` e `ManifestationAlert.css`) com silhueta espectral em SVG puro, alerta acessível (`role="alert"`, `aria-live="assertive"`), resumo de distância/setor, indicação opcional quando o áudio está mudo/indisponível/bloqueado e botão de reinício imediato (`Iniciar nova investigação`) sem recarregar a página.
+- Suíte de testes ampliada para 28 testes (21 unitários de simulação, 3 unitários do adaptador de áudio e 4 testes de componentes) cobrindo todos os 7 cenários obrigatórios da etapa.
+
+### Arquivos criados
+- `src/lib/manifestationAudio.ts`
+- `src/features/radar/ManifestationAlert.tsx`
+- `src/features/radar/ManifestationAlert.css`
+- `tests/unit/manifestationAudio.test.ts`
+
+### Arquivos modificados
+- `src/features/entities/domain/entity.ts`
+- `src/features/entities/simulation/simulation.ts`
+- `src/features/exploration/useInvestigation.ts`
+- `src/app/App.tsx`
+- `src/styles/App.css`
+- `tests/unit/simulation.test.ts`
+- `tests/components/App.test.tsx`
+- `README.md`
+- `docs/IMPLEMENTATION_LOG.md`
+
+### Arquivos removidos
+- Nenhum.
+
+### Decisões técnicas
+- **Rastreamento por entrada na zona crítica (`criticalAttempted` em `SimulatedEntity`):** impede sorteios repetidos a cada tick de 500 ms enquanto a entidade permanece dentro de `<= 8 m`, permitindo nova tentativa única somente se a entidade sair da zona crítica (`> 8 m`) e retornar.
+- **Preservação de `InvestigationStatus = 'idle' | 'active' | 'ended'` com `endReason: 'manual' | 'manifestation'`:** evita refatorações amplas e mantém compatibilidade com o fluxo manual já existente, diferenciando explicitamente encerramento manual de Game Over.
+- **Síntese Web Audio API sem arquivos externos nem bibliotecas adicionais:** gera o efeito sonoro curto localmente, zero dependências novas, zero requisições de rede e compatível com o escopo leve da v0.1.
+- **Comunicação independente de áudio:** o estado visual de manifestação e Game Over é sempre exibido imediatamente, informando discretamente caso o som esteja mudo, indisponível ou bloqueado pelo navegador.
+
+### Validação
+- Format: PASS (`npm run format:check` — todos os arquivos compatíveis com Prettier)
+- Lint: PASS (`npm run lint` — 0 erros, 0 warnings)
+- Testes: PASS (`npm test` — 3 arquivos de teste, 28 testes aprovados em 2.28s)
+- Build: PASS (`npm run build` — `tsc --noEmit` + `vite build`, 41 módulos transformados em 1.51s)
+- Verificação visual mobile (390×844): PASS (0 erros de console, controle de áudio funcional e cabeçalho ajustado em duas linhas equilibradas para telas estreitas)
+- E2E: NOT RUN (Playwright reservado para etapa posterior)
+
+### Limitações e pendências
+- Operação continua em modo simulado; Geolocation API (com fallback simulado), persistência local com Dexie.js/IndexedDB + backup JSON, PWA (`vite-plugin-pwa`) e testes E2E permanecem para as próximas etapas da v0.1.
+- O deploy público no Render continua condicionado à aprovação do plano inicial do Blueprint e à execução do CI no GitHub Actions após o push deste commit.
+
+### Documentação
+- `README.md` (status da etapa e tabela de stack atualizados)
+- `docs/IMPLEMENTATION_LOG.md` (esta entrada)
+
+### Commit
+- SHA: registrado no histórico da branch `main` no commit desta entrega.
+- Mensagem: `feat: implement entity manifestation and game over`
+
+### Deploy
+- NOT CHECKED (CI no GitHub Actions será disparado após o push; publicação no Render depende da aprovação do Blueprint).
+

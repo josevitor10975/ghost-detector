@@ -2,6 +2,8 @@ export type EntityBehavior = 'steady' | 'intermittent' | 'drifting' | 'approachi
 
 export type InvestigationStatus = 'idle' | 'active' | 'ended';
 
+export type InvestigationEndReason = 'manual' | 'manifestation';
+
 export type SignalIntensityLevel = 'none' | 'low' | 'moderate' | 'high' | 'critical';
 
 export interface SimulationConfig {
@@ -59,6 +61,8 @@ export interface SimulatedEntity {
   phaseOffset: number;
   headingRad: number;
   speedMps: number;
+  /** Tracks whether a manifestation roll has already been attempted during the current critical-zone entry. */
+  criticalAttempted?: boolean;
 }
 
 export interface RadarSignal {

@@ -11,16 +11,16 @@
 
 .instrument-header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 6px;
   padding-bottom: 4px;
 }
 
-.instrument-header__identity {
+.instrument-header__row {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .instrument-title {
@@ -39,6 +39,34 @@
   color: var(--text-secondary);
 }
 
+.audio-toggle {
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.audio-toggle--on {
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.audio-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .status-tag {
   padding: 5px 10px;
   border-radius: 6px;
@@ -50,6 +78,7 @@
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .status-tag--active {
@@ -61,6 +90,12 @@
 .status-tag--ended {
   background: rgba(154, 178, 165, 0.12);
   color: var(--text-secondary);
+}
+
+.status-tag--gameover {
+  background: var(--signal-critical-soft);
+  border-color: rgba(255, 90, 103, 0.52);
+  color: #ffb0b7;
 }
 
 .instrument-main {

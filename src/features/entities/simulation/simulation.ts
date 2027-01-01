@@ -7,6 +7,7 @@ import {
   getSignalIntensityLevel,
   isWithinCriticalDistance,
   type EntityBehavior,
+  type InvestigationEndReason,
   type InvestigationStatus,
   type RadarSignal,
   type SignalIntensityLevel,
@@ -22,22 +23,34 @@ export type SimulationEventType =
   | 'signal_detected'
   | 'signal_vanished'
   | 'signal_unstable'
-  | 'critical_proximity';
+  | 'critical_proximity'
+  | 'entity_manifested';
 
 export interface SimulationEvent {
   type: SimulationEventType;
   timestamp: number;
   message: string;
+  entityId?: string;
+}
+
+export interface ManifestationRecord {
+  entityId: string;
+  distanceMeters: number;
+  bearingDegrees: number;
+  cardinalDirection: string;
+  timestamp: number;
 }
 
 export interface SimulationState {
   status: InvestigationStatus;
+  endReason: InvestigationEndReason | null;
   startedAt: number | null;
   lastTickAt: number | null;
   lastSpawnAt: number | null;
   nextEntitySeq: number;
   entities: SimulatedEntity[];
   lastEvent: SimulationEvent | null;
+  manifestation: ManifestationRecord | null;
 }
 
 export interface RadarSnapshot {
@@ -84,12 +97,14 @@ function getSpeedForBehavior(behavior: EntityBehavior, rng: RandomFn): number {
 export function createInitialSimulationState(): SimulationState {
   return {
     status: 'idle',
+    endReason: null,
     startedAt: null,
     lastTickAt: null,
     lastSpawnAt: null,
     nextEntitySeq: 1,
     entities: [],
     lastEvent: null,
+    manifestation: null,
   };
 }
 
@@ -119,6 +134,7 @@ export function spawnEntity(
     phaseOffset: randomInRange(rng, 0, INTERMITTENT_CYCLE_MS),
     headingRad: randomInRange(rng, 0, Math.PI * 2),
     speedMps: getSpeedForBehavior(behavior, rng),
+    criticalAttempted: false,
   };
 }
 
@@ -139,11 +155,13 @@ export function startInvestigation(
 
   return {
     status: 'active',
+    endReason: null,
     startedAt: now,
     lastTickAt: now,
     lastSpawnAt: now,
     nextEntitySeq: nextSeq,
     entities,
+    manifestation: null,
     lastEvent: {
       type: 'investigation_started',
       timestamp: now,
@@ -163,8 +181,10 @@ export function stopInvestigation(state: SimulationState, now: number): Simulati
   return {
     ...state,
     status: 'ended',
+    endReason: 'manual',
     lastTickAt: now,
     entities: [],
+    manifestation: null,
     lastEvent: {
       type: 'investigation_ended',
       timestamp: now,
@@ -278,15 +298,68 @@ export function tickSimulation(
       becameUnstable = true;
     }
 
-    if (
-      moved.visible &&
-      !wasCritical &&
-      isWithinCriticalDistance(movedDistance, config.criticalDistanceMeters)
-    ) {
+    const inCriticalZone = isWithinCriticalDistance(movedDistance, config.criticalDistanceMeters);
+
+    if (!inCriticalZone) {
+      updatedEntities.push({
+        ...moved,
+        criticalAttempted: false,
+      });
+      continue;
+    }
+
+    const alreadyAttempted = Boolean(entity.criticalAttempted);
+
+    if (moved.visible && !alreadyAttempted) {
+      const manifested = evaluateManifestationCondition(moved, rng, config);
+
+      if (manifested) {
+        const bearingDegrees = Math.round(calculateBearingDegrees(moved.x, moved.y)) % 360;
+        const cardinalDirection = getCardinalDirection(bearingDegrees);
+        const roundedDistance = Number(movedDistance.toFixed(1));
+        const manifestation: ManifestationRecord = {
+          entityId: moved.id,
+          distanceMeters: roundedDistance,
+          bearingDegrees,
+          cardinalDirection,
+          timestamp: now,
+        };
+
+        return {
+          ...state,
+          status: 'ended',
+          endReason: 'manifestation',
+          lastTickAt: now,
+          entities: [],
+          manifestation,
+          lastEvent: {
+            type: 'entity_manifested',
+            timestamp: now,
+            entityId: moved.id,
+            message: `Manifestação detectada no setor ${cardinalDirection} (~${Math.round(roundedDistance)} m). GAME OVER.`,
+          },
+        };
+      }
+
+      if (!wasCritical) {
+        enteredCritical = true;
+      }
+
+      updatedEntities.push({
+        ...moved,
+        criticalAttempted: true,
+      });
+      continue;
+    }
+
+    if (moved.visible && !wasCritical) {
       enteredCritical = true;
     }
 
-    updatedEntities.push(moved);
+    updatedEntities.push({
+      ...moved,
+      criticalAttempted: alreadyAttempted,
+    });
   }
 
   let nextSeq = state.nextEntitySeq;

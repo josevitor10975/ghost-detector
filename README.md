@@ -9,8 +9,8 @@
 ## Status do projeto
 
 - **Versão:** 0.1.0 em desenvolvimento.
-- **Etapa concluída:** scaffold inicial, interface mobile-first e radar em modo simulado.
-- **Próxima etapa:** integrar manifestação condicional, encerramento da investigação (Game Over) e efeito sonoro.
+- **Etapa concluída:** scaffold inicial, interface mobile-first, radar em modo simulado, manifestação condicional, encerramento automático (Game Over) e efeito sonoro opcional via Web Audio API.
+- **Próxima etapa:** integração da Geolocation API com fallback simulado, seguida de persistência local (Dexie.js) e PWA.
 - **Plataforma-alvo:** navegadores móveis, com suporte PWA planejado para a v0.1.
 - **Repositório:** https://github.com/josevitor10975/ghost-detector
 
@@ -70,7 +70,7 @@ A proximidade crítica não provoca Game Over automaticamente. A manifestação 
 
 ## Stack tecnológica
 
-### Implementada na primeira entrega
+### Implementada até a Etapa 2
 
 | Camada | Tecnologia | Uso |
 |---|---|---|
@@ -78,7 +78,8 @@ A proximidade crítica não provoca Game Over automaticamente. A manifestação 
 | Linguagem | TypeScript 5.8 | Lógica e tipagem |
 | Desenvolvimento/build | Vite 6 | Servidor local e compilação |
 | Estilização | CSS3 | Layout, responsividade e animações |
-| Radar | SVG + CSS | Representação visual dos sinais |
+| Radar | SVG + CSS | Representação visual dos sinais e da manifestação |
+| Áudio | Web Audio API | Efeito sonoro curto e opcional na manifestação |
 | Testes | Vitest + React Testing Library | Testes unitários e de componentes |
 | Qualidade | ESLint + Prettier | Lint e formatação |
 
@@ -87,7 +88,6 @@ A proximidade crítica não provoca Game Over automaticamente. A manifestação 
 | Tecnologia | Responsabilidade |
 |---|---|
 | Geolocation API | Localização aproximada, com tratamento de permissões e precisão |
-| Web Audio API | Efeitos sonoros opcionais |
 | Dexie.js + IndexedDB | Preferências e histórico resumido local |
 | vite-plugin-pwa | Manifesto, instalação e cache do app shell |
 | Playwright | Testes E2E dos fluxos críticos |
