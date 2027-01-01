@@ -1,94 +1,55 @@
-.radar-bezel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 12px 14px;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, #101915 0%, #090f0c 100%);
-  border: 1px solid var(--border-subtle);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 14px 36px rgba(0, 0, 0, 0.48);
-}
-
-.radar-bezel--critical {
-  border-color: rgba(255, 90, 103, 0.45);
-}
-
-.radar-meta {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.radar-meta--top {
-  margin-bottom: 4px;
-}
-
-.radar-meta--bottom {
-  margin-top: 4px;
-}
-
-.radar-svg {
-  width: 100%;
-  max-width: 308px;
-  aspect-ratio: 1 / 1;
-  display: block;
-}
-
 .radar-outer-ring {
   fill: none;
-  stroke: rgba(138, 194, 163, 0.14);
+  stroke: oklch(0.91 0.004 240);
   stroke-width: 1;
 }
 
 .radar-disc {
-  stroke: rgba(53, 232, 135, 0.32);
+  stroke: oklch(0.84 0.006 240);
   stroke-width: 1.5;
+  transition: stroke 0.25s ease;
+}
+
+.radar-disc--active {
+  stroke: oklch(0.75 0.095 152);
 }
 
 .radar-axis {
-  stroke: rgba(53, 232, 135, 0.14);
+  stroke: oklch(0.88 0.006 240);
   stroke-width: 1;
 }
 
 .radar-ring {
   fill: none;
-  stroke: rgba(53, 232, 135, 0.17);
+  stroke: oklch(0.88 0.008 160);
   stroke-width: 1;
 }
 
 .radar-critical-ring {
-  fill: rgba(255, 90, 103, 0.04);
-  stroke: rgba(255, 90, 103, 0.36);
+  fill: oklch(0.54 0.215 25 / 0.04);
+  stroke: oklch(0.68 0.14 25 / 0.55);
   stroke-width: 1;
   stroke-dasharray: 3 3;
 }
 
 .radar-critical-ring--alert {
-  fill: rgba(255, 90, 103, 0.14);
-  stroke: var(--signal-critical);
+  fill: oklch(0.54 0.215 25 / 0.12);
+  stroke: var(--destructive);
   stroke-width: 1.5;
 }
 
 .radar-tick {
-  stroke: rgba(53, 232, 135, 0.25);
+  stroke: oklch(0.82 0.008 240);
   stroke-width: 1;
 }
 
 .radar-tick--major {
-  stroke: rgba(53, 232, 135, 0.55);
+  stroke: oklch(0.62 0.012 240);
   stroke-width: 1.4;
 }
 
 .radar-cardinal {
-  fill: var(--text-secondary);
+  fill: oklch(0.36 0.01 250);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
@@ -97,17 +58,17 @@
 }
 
 .radar-scale-label {
-  fill: rgba(154, 178, 165, 0.55);
+  fill: oklch(0.52 0.01 250);
   font-family: var(--font-mono);
   font-size: 8.5px;
 }
 
 .radar-origin {
-  fill: var(--text-primary);
+  fill: var(--foreground);
 }
 
 .radar-origin-heading {
-  fill: var(--signal-phosphor);
+  fill: var(--signal);
 }
 
 .radar-sweep-arm {
@@ -116,11 +77,14 @@
 }
 
 .radar-sweep-leading-edge {
-  stroke: rgba(53, 232, 135, 0.78);
+  stroke: var(--signal);
+  stroke-opacity: 0.7;
   stroke-width: 1.5;
 }
 
 .radar-blip-core {
+  stroke: #ffffff;
+  stroke-width: 1.5;
   transition:
     cx 0.45s linear,
     cy 0.45s linear;
@@ -128,58 +92,40 @@
 
 .radar-blip-halo {
   fill: none;
-  stroke-width: 1.5;
+  stroke-width: 1.6;
   transform-box: fill-box;
   transform-origin: center;
   animation: blip-pulse 2s ease-out infinite;
 }
 
 .radar-blip--nominal .radar-blip-core {
-  fill: var(--signal-phosphor);
+  fill: var(--signal);
 }
 
 .radar-blip--nominal .radar-blip-halo {
-  stroke: var(--signal-phosphor);
+  stroke: var(--signal);
 }
 
 .radar-blip--high .radar-blip-core {
-  fill: var(--signal-amber);
+  fill: var(--signal-high);
 }
 
 .radar-blip--high .radar-blip-halo {
-  stroke: var(--signal-amber);
+  stroke: var(--signal-high);
   animation-duration: 1.3s;
 }
 
 .radar-blip--critical .radar-blip-core {
-  fill: var(--signal-critical);
+  fill: var(--destructive);
 }
 
 .radar-blip--critical .radar-blip-halo {
-  stroke: var(--signal-critical);
+  stroke: var(--destructive);
   animation-duration: 0.8s;
 }
 
 .radar-blip--unstable {
   animation: blip-flicker 1.2s steps(2, end) infinite;
-}
-
-.radar-standby-caption {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
-  background: rgba(5, 9, 7, 0.88);
-  border: 1px solid var(--border-subtle);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  text-align: center;
-  pointer-events: none;
 }
 
 @keyframes radar-sweep-rotate {
@@ -208,6 +154,6 @@
     opacity: 1;
   }
   50% {
-    opacity: 0.42;
+    opacity: 0.4;
   }
 }

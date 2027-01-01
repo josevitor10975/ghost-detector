@@ -1,6 +1,8 @@
-import type { ManifestationRecord } from '../entities/simulation/simulation';
-import type { AudioStatus } from '../exploration/useInvestigation';
-import './ManifestationAlert.css';
+import { AlertTriangle } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import type { ManifestationRecord } from '@/features/entities/simulation/simulation';
+import type { AudioStatus } from '@/features/exploration/useInvestigation';
 
 export interface ManifestationAlertProps {
   manifestation: ManifestationRecord;
@@ -24,54 +26,88 @@ export function ManifestationAlert({ manifestation, audioStatus }: Manifestation
   const audioCaption = getAudioCaption(audioStatus);
 
   return (
-    <section
-      className="manifestation-card"
+    <Card
+      className="animate-in fade-in zoom-in-95 flex flex-col items-center gap-3 rounded-2xl border border-destructive-border bg-card px-5 py-6 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03),0_10px_28px_rgba(220,38,38,0.07)] ring-0 duration-200"
       role="alert"
       aria-live="assertive"
       data-testid="game-over-screen"
     >
-      <div className="manifestation-card__visual" aria-hidden="true">
-        <svg className="manifestation-svg" viewBox="0 0 180 180">
+      <div className="flex size-36 items-center justify-center" aria-hidden="true">
+        <svg className="block size-full" viewBox="0 0 180 180">
           <defs>
-            <radialGradient id="manifestation-aura" cx="50%" cy="46%" r="50%">
-              <stop offset="0%" stopColor="#ff5a67" stopOpacity="0.34" />
-              <stop offset="65%" stopColor="#ff5a67" stopOpacity="0.08" />
-              <stop offset="100%" stopColor="#ff5a67" stopOpacity="0" />
+            <radialGradient id="manifestation-aura-light" cx="50%" cy="48%" r="50%">
+              <stop offset="0%" stopColor="#dc2626" stopOpacity="0.16" />
+              <stop offset="65%" stopColor="#dc2626" stopOpacity="0.04" />
+              <stop offset="100%" stopColor="#dc2626" stopOpacity="0" />
             </radialGradient>
           </defs>
 
-          <circle cx="90" cy="90" r="82" fill="url(#manifestation-aura)" />
-          <circle cx="90" cy="90" r="70" className="manifestation-ring manifestation-ring--outer" />
-          <circle cx="90" cy="90" r="52" className="manifestation-ring manifestation-ring--inner" />
+          <circle cx="90" cy="90" r="82" fill="url(#manifestation-aura-light)" />
+          <circle
+            cx="90"
+            cy="90"
+            r="68"
+            fill="none"
+            stroke="#dc2626"
+            strokeOpacity="0.24"
+            strokeWidth="1.25"
+            strokeDasharray="4 4"
+          />
+          <circle
+            cx="90"
+            cy="90"
+            r="50"
+            fill="none"
+            stroke="#dc2626"
+            strokeOpacity="0.34"
+            strokeWidth="1.25"
+          />
 
-          {/* Abstract spectral silhouette (v0.1 radar interface manifestation) */}
+          {/* Abstract spectral silhouette (v0.1 White Theme interface manifestation) */}
           <path
             d="M90 38 C68 38 56 54 56 78 L56 124 C63 118 70 126 77 121 C83 116 86 126 90 122 C94 126 97 116 103 121 C110 126 117 118 124 124 L124 78 C124 54 112 38 90 38 Z"
-            className="manifestation-silhouette"
+            fill="#fef2f2"
+            stroke="#dc2626"
+            strokeWidth="2"
           />
-          <ellipse cx="79" cy="76" rx="4.5" ry="6" className="manifestation-eye" />
-          <ellipse cx="101" cy="76" rx="4.5" ry="6" className="manifestation-eye" />
+          <ellipse cx="79" cy="76" rx="4.5" ry="6" fill="#dc2626" />
+          <ellipse cx="101" cy="76" rx="4.5" ry="6" fill="#dc2626" />
         </svg>
       </div>
 
-      <p className="manifestation-card__eyebrow">MANIFESTAÇÃO DETECTADA</p>
-      <h2 className="manifestation-card__title">GAME OVER</h2>
+      <Badge
+        variant="destructive"
+        className="gap-1.5 border border-destructive-border bg-destructive-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-destructive"
+      >
+        <AlertTriangle className="size-3" aria-hidden="true" />
+        MANIFESTAÇÃO DETECTADA
+      </Badge>
 
-      <p className="manifestation-card__detail" data-testid="manifestation-detail">
+      <h2 className="m-0 font-mono text-3xl font-bold tracking-[0.08em] text-foreground">
+        GAME OVER
+      </h2>
+
+      <p
+        className="m-0 rounded-lg border border-destructive-border bg-destructive-soft px-3 py-1.5 font-mono text-xs font-medium text-destructive tabular-nums"
+        data-testid="manifestation-detail"
+      >
         Presença simulada a ~{Math.round(manifestation.distanceMeters)} m · Setor{' '}
         {manifestation.cardinalDirection} ({String(manifestation.bearingDegrees).padStart(3, '0')}°)
       </p>
 
-      <p className="manifestation-card__summary">
+      <p className="m-0 max-w-[34ch] text-sm text-muted-foreground">
         A investigação foi encerrada automaticamente após a manifestação. Você pode iniciar uma nova
         varredura a qualquer momento.
       </p>
 
       {audioCaption && (
-        <p className="manifestation-card__audio-note" data-testid="manifestation-audio-note">
+        <p
+          className="m-0 font-mono text-[11px] text-muted-foreground"
+          data-testid="manifestation-audio-note"
+        >
           {audioCaption}
         </p>
       )}
-    </section>
+    </Card>
   );
 }

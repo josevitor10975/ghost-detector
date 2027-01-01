@@ -56,6 +56,7 @@ ghost-detector/
 │   ├── REVIEW.md
 │   └── IMPLEMENTATION_LOG.md
 │
+├── components.json
 ├── index.html
 ├── package.json
 ├── package-lock.json
@@ -65,24 +66,26 @@ ghost-detector/
 └── README.md
 ```
 
-A estrutura é evolutiva. Criar diretórios e módulos somente quando houver código real que justifique sua existência; não preencher a árvore com módulos vazios.
+A estrutura é evolutiva. Criar diretórios e módulos somente quando houver código real que justifique sua existência; não preencher a árvore com módulos vazios. O alias `@/*` mapeia para `src/*` em `tsconfig.json` e `vite.config.ts`.
 
 ### 2.1 Responsabilidades dos diretórios
 
 | Caminho | Responsabilidade |
 |---|---|
-| `public/assets/entities/` | Imagens finais das entidades, organizadas por identificador. |
-| `public/assets/audio/` | Efeitos sonoros utilizados na experiência. |
+| `components.json` | Configuração do CLI oficial do shadcn/ui (preset `radix-nova`, Tailwind CSS v4, ícones `lucide`, aliases `@/*`). |
+| `public/assets/entities/` | Imagens finais das entidades, organizadas por identificador (previsto para v0.2). |
+| `public/assets/audio/` | Efeitos sonoros utilizados na experiência, caso arquivos externos sejam adotados. |
 | `public/assets/images/` | Imagens gerais da interface que não pertencem a uma entidade específica. |
 | `src/features/entities/domain/` | Tipos, contratos e regras centrais das entidades. |
 | `src/features/entities/simulation/` | Estados, eventos e comportamentos simulados das entidades. |
 | `src/features/entities/presentation/` | Adaptação dos dados das entidades para componentes visuais. |
-| `src/features/radar/` | Radar, indicadores de direção, distância e intensidade. |
+| `src/features/radar/` | Radar SVG autoral, indicadores de direção, distância, intensidade e alerta de manifestação/Game Over. |
 | `src/features/exploration/` | Fluxo de início, acompanhamento e encerramento de investigações. |
 | `src/features/camera/` | Integração com câmera e composição de aparições, prevista para v0.2. |
-| `src/data/entities/` | Catálogo estático e metadados das entidades disponíveis no jogo. |
-| `src/components/ui/` | Componentes de interface reutilizáveis e sem regras específicas de gameplay. |
-| `src/lib/` | Utilitários técnicos compartilhados. |
+| `src/data/entities/` | Catálogo estático e metadados das entidades disponíveis no jogo (previsto para evolução futura). |
+| `src/components/ui/` | Componentes locais reutilizáveis adicionados seletivamente via shadcn/ui (`button.tsx`, `card.tsx`, `badge.tsx`, `separator.tsx`), sem regras de gameplay. |
+| `src/lib/` | Utilitários técnicos compartilhados (`utils.ts` para `cn` e `manifestationAudio.ts` para Web Audio API). |
+| `src/styles/` | Folha global do design system (`globals.css` com Tailwind CSS v4 e variáveis semânticas do White Theme). |
 | `src/types/` | Tipos compartilhados que não pertençam a uma feature específica. |
 | `tests/` | Testes unitários, de componentes e de ponta a ponta. |
 | `docs/` | Especificações e decisões técnicas do projeto. |

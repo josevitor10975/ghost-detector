@@ -351,3 +351,89 @@ Integrar `evaluateManifestationCondition()` ao ciclo da simulação com no máxi
 - URL: https://ghost-detector-l4fs.onrender.com
 - Trigger: `new_commit`.
 
+## 2027-01-01 — Modernização da interface para White Theme minimalista com Tailwind CSS v4 e shadcn/ui
+
+### Objetivo
+Introduzir o design system com Tailwind CSS v4 (`@tailwindcss/vite`), `shadcn/ui` e `lucide-react`, migrando a camada de apresentação para um White Theme minimalista e mobile-first, sem alterar o motor de simulação, parâmetros de gameplay, fluxo de manifestação/Game Over ou regras de áudio.
+
+### Implementado
+- Configuração do Tailwind CSS v4 com plugin oficial `@tailwindcss/vite` em `vite.config.ts` e aliases `@/*` em `tsconfig.json` e `vite.config.ts`.
+- Inicialização oficial do `shadcn/ui` via CLI (`npx shadcn@latest init`, preset `radix-nova`, CSS variables, Lucide icons) gerando `components.json`, `src/lib/utils.ts` e `src/styles/globals.css`.
+- Adição seletiva apenas dos 4 componentes necessários via CLI (`npx shadcn@latest add button card badge separator`): `Button`, `Card`, `Badge` e `Separator` em `src/components/ui/`. (`Tooltip` não foi instalado por não haver necessidade real em interface mobile-first com rótulos explícitos.)
+- Definição do White Theme como padrão obrigatório (`color-scheme: light` em `:root` e `html`, independente da preferência de aparência do dispositivo) com tokens semânticos em `src/styles/globals.css`: fundo quase branco, cards brancos com bordas cinza claras, texto quase preto, cinza neutro secundário, verde (`--signal`) reservado a sinais e atividade do radar e vermelho (`--destructive`) reservado à proximidade crítica e Game Over.
+- Atualização visual de `App.tsx`, `RadarDisplay.tsx`, `RadarDisplay.css`, `SignalMeter.tsx`, `ManifestationAlert.tsx` e `index.html`, preservando intacto o radar SVG autoral com suas animações (`radar-sweep-rotate`, `blip-pulse`, `blip-flicker`), todos os atributos ARIA (`aria-live`, `role="meter"`, `role="alert"`, `role="img"`), foco visível e `@media (prefers-reduced-motion: reduce)`.
+- Limpeza dos arquivos CSS legados do tema escuro (`tokens.css`, `global.css`, `App.css`, `SignalMeter.css`, `ManifestationAlert.css`).
+- Lockfile (`package-lock.json`) sincronizado e validado com `npm ci`.
+
+### Dependências adicionadas
+- Runtime / build UI: `tailwindcss`, `@tailwindcss/vite`, `shadcn`, `radix-ui`, `class-variance-authority`, `cn`, `lucide-react`, `tw-animate-css`, `@fontsource-variable/geist`.
+- Desenvolvimento: `@types/node`.
+
+### Arquivos criados
+- `components.json`
+- `src/components/ui/badge.tsx`
+- `src/components/ui/button.tsx`
+- `src/components/ui/card.tsx`
+- `src/components/ui/separator.tsx`
+- `src/lib/utils.ts`
+- `src/styles/globals.css`
+
+### Arquivos modificados
+- `eslint.config.js`
+- `index.html`
+- `package.json`
+- `package-lock.json`
+- `tsconfig.json`
+- `vite.config.ts`
+- `src/app/App.tsx`
+- `src/app/main.tsx`
+- `src/features/radar/ManifestationAlert.tsx`
+- `src/features/radar/RadarDisplay.css`
+- `src/features/radar/RadarDisplay.tsx`
+- `src/features/radar/SignalMeter.tsx`
+- `README.md`
+- `docs/PROJECT_STRUCTURE.md`
+- `docs/IMPLEMENTATION_LOG.md`
+
+### Arquivos removidos
+- `src/styles/tokens.css`
+- `src/styles/global.css`
+- `src/styles/App.css`
+- `src/features/radar/SignalMeter.css`
+- `src/features/radar/ManifestationAlert.css`
+
+### Decisões técnicas
+- **Tailwind CSS v4 com `@tailwindcss/vite` e `@theme inline`:** segue a documentação oficial atual do Tailwind v4 e shadcn/ui, sem `tailwind.config.js` legado de v3.
+- **White Theme fixo (`color-scheme: light` sem ativação automática de `.dark`):** garante identidade visual clara e consistente independentemente do tema do sistema operacional do dispositivo.
+- **Seleção restrita de componentes shadcn/ui:** instalados somente `Button`, `Card`, `Badge` e `Separator`; `Tooltip` omitido por ser desnecessário em controles mobile-first já rotulados.
+- **Radar SVG autoral preservado:** mantido em `RadarDisplay.tsx` + `RadarDisplay.css` com paleta clara de instrumento de precisão, preservando geometria, varredura animada, pulso de proximidade e anel crítico de 8 m.
+- **Regra ESLint `react-refresh/only-export-components` ajustada somente em `src/components/ui/**`:** permite exportar variantes CVA (`buttonVariants`, `badgeVariants`) geradas pelo shadcn CLI sem enfraquecer o lint do restante da aplicação.
+- **Zero alterações na lógica de jogo:** `entity.ts`, `simulation.ts`, `useInvestigation.ts`, `manifestationAudio.ts` e todos os testes existentes permaneceram inalterados.
+
+### Validação
+- `npm ci`: PASS (528 pacotes instalados de forma limpa a partir do `package-lock.json`)
+- Lint: PASS (`npm run lint` — 0 erros, 0 warnings)
+- Testes: PASS (`npm test` — 3 arquivos de teste, 28 testes aprovados em 2.91s)
+- Build: PASS (`npm run build` — `tsc --noEmit` + `vite build`, 2402 módulos em 4.60s)
+- Format: PASS (`npm run format:check` — todos os arquivos em conformidade com Prettier)
+- Verificação visual mobile (`390×844`) e desktop (`1280×800`): PASS (White Theme ativo por padrão, contraste nítido, radar SVG com sweep e marcadores ativos, controle de áudio funcional, estados Pronto/Ativa/Encerrada validados, 0 erros de console e ausência de overflow horizontal)
+- E2E: NOT RUN (reservado para etapa posterior)
+
+### Limitações e pendências
+- Próxima entrega funcional prevista no roadmap: integração da Geolocation API com fallback simulado, seguida de persistência local (Dexie.js/IndexedDB + backup JSON) e PWA.
+- CI no GitHub Actions e deploy contínuo no Render serão validados automaticamente após o push deste commit na branch `main`.
+
+### Documentação
+- `README.md` (status e stack atualizados)
+- `docs/PROJECT_STRUCTURE.md` (componentes shadcn/ui, `components.json`, `globals.css` e alias `@/*` documentados)
+- `docs/IMPLEMENTATION_LOG.md` (esta entrada)
+- `docs/MVP_SPECIFICATION.md` (não modificado — entrega estritamente visual/infraestrutura de UI)
+
+### Commit
+- SHA: registrado no histórico da branch `main` no commit desta entrega.
+- Mensagem: `feat: introduce minimal white theme with shadcn ui`
+
+### Deploy
+- NOT CHECKED (aguarda execução do workflow de CI no GitHub Actions e sincronização automática do Render após push).
+
+

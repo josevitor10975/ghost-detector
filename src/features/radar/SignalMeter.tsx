@@ -1,5 +1,5 @@
-import type { SignalIntensityLevel } from '../entities/domain/entity';
-import './SignalMeter.css';
+import type { SignalIntensityLevel } from '@/features/entities/domain/entity';
+import { cn } from '@/lib/utils';
 
 export interface SignalMeterProps {
   intensity: number;
@@ -16,14 +16,22 @@ const LEVEL_LABELS: Record<SignalIntensityLevel, string> = {
   critical: 'Crítico',
 };
 
+const LEVEL_TEXT_CLASSES: Record<SignalIntensityLevel, string> = {
+  none: 'text-muted-foreground',
+  low: 'text-signal',
+  moderate: 'text-signal',
+  high: 'text-signal-high',
+  critical: 'text-destructive',
+};
+
 function getSegmentTone(index: number): string {
   if (index >= 10) {
-    return 'signal-meter__bar--critical';
+    return 'bg-destructive';
   }
   if (index >= 7) {
-    return 'signal-meter__bar--high';
+    return 'bg-signal-high';
   }
-  return 'signal-meter__bar--nominal';
+  return 'bg-signal';
 }
 
 export function SignalMeter({ intensity, level }: SignalMeterProps) {
@@ -33,7 +41,7 @@ export function SignalMeter({ intensity, level }: SignalMeterProps) {
 
   return (
     <div
-      className="signal-meter"
+      className="flex flex-col gap-2"
       role="meter"
       aria-label="Intensidade do sinal simulado"
       aria-valuemin={0}
@@ -41,20 +49,25 @@ export function SignalMeter({ intensity, level }: SignalMeterProps) {
       aria-valuenow={percent}
       aria-valuetext={`${LEVEL_LABELS[level]} (${percent}%)`}
     >
-      <div className="signal-meter__header">
-        <span className="signal-meter__title">Intensidade do sinal</span>
-        <span className={`signal-meter__reading signal-meter__reading--${level}`}>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-xs font-medium text-muted-foreground">Intensidade do sinal</span>
+        <span
+          className={cn('font-mono text-xs font-semibold tabular-nums', LEVEL_TEXT_CLASSES[level])}
+        >
           {LEVEL_LABELS[level]} · {percent}%
         </span>
       </div>
 
-      <div className="signal-meter__bars" aria-hidden="true">
+      <div className="grid h-2.5 grid-cols-12 gap-1" aria-hidden="true">
         {Array.from({ length: TOTAL_SEGMENTS }, (_, index) => {
           const isLit = index < litSegments;
           return (
             <span
               key={index}
-              className={`signal-meter__bar ${isLit ? getSegmentTone(index) : ''}`}
+              className={cn(
+                'rounded-[3px] transition-colors duration-200',
+                isLit ? getSegmentTone(index) : 'bg-secondary',
+              )}
             />
           );
         })}
