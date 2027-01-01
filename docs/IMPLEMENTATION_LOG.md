@@ -203,3 +203,47 @@ Implementar o scaffold da aplicação com React, TypeScript e Vite, construir a 
 ### Deploy
 - NOT CHECKED (pipeline de CI/CD e hospedagem no Render ainda não configurados nesta entrega).
 
+## 2026-12-31 — Revisão independente e correções documentais da primeira entrega
+
+### Objetivo
+Registrar o Doc Review e Tech Review independentes da primeira entrega e corrigir as ressalvas documentais identificadas.
+
+### Implementado
+- README reorganizado para separar o que já foi implementado das etapas planejadas da v0.1.
+- Removidas contradições que apresentavam câmera, AR, mapas e coleção como requisitos da v0.1.
+- Stack alinhada ao código existente e às decisões aprovadas; Leaflet, OpenStreetMap e MediaDevices API não fazem parte da v0.1.
+- Especificação atualizada com os parâmetros consolidados: até 3 sinais, raio virtual de 100 m e distância crítica virtual de 8 m.
+- Documentada a regra recomendada de uma tentativa de manifestação por entrada na zona crítica.
+- REVIEW atualizado com a revisão independente da primeira entrega, ressalvas técnicas e próxima etapa recomendada.
+- Gate documental atualizado para não manter decisões já aprovadas como pendentes.
+
+### Arquivos modificados
+- `README.md`
+- `docs/MVP_SPECIFICATION.md`
+- `docs/REVIEW.md`
+- `docs/IMPLEMENTATION_LOG.md`
+
+### Validação
+- Revisão textual dos quatro documentos após as alterações: PASS.
+- Lint: NOT RUN — alteração exclusivamente documental.
+- Testes: NOT RUN — alteração exclusivamente documental.
+- Build: NOT RUN — alteração exclusivamente documental.
+- E2E: NOT RUN.
+- Deploy: NOT CHECKED — nenhuma alteração de aplicação ou infraestrutura.
+
+### Limitações e pendências
+- A manifestação ainda não está integrada ao ciclo da simulação; permanece como próxima entrega de código.
+- Geolocation, Dexie/IndexedDB, PWA e CI permanecem etapas posteriores.
+- A revisão não executou independentemente os comandos de validação reportados pelo Gemini na primeira entrega.
+- O CI/CD e o deploy no Render ainda não foram verificados.
+
+### Commit
+- Commits desta atualização documental:
+  - README: `a8ad3654509ea48a4cae8afeaca32b3b6c55b544`
+  - MVP Specification: `3d3a5f4c644d369053d1da890c4afbad29965ce0`
+  - Review: `695ec40b73fe22dbb9b4a5e3a1471da634063a3b`
+- SHA deste registro: será atualizado após o commit.
+- Mensagem: `docs: record first delivery review and documentation corrections`
+
+### Deploy
+- NOT CHECKED — alteração documental; pipeline e hospedagem permanecem não verificados.
