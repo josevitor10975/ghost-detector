@@ -472,5 +472,71 @@ Alternar o tema padrão da aplicação para Dark Theme minimalista preservando i
 ### Deploy
 - NOT CHECKED (sincronização automática do Render condicionada ao CI no GitHub Actions após push).
 
+## 2027-01-01 — Frontend Design Redesign: White Theme editorial minimalista
+
+### Objetivo
+Executar um redesign consistente, editorial e com identidade própria da interface do Ghost Detector em White Theme padrão, guiado pela skill `frontend-design` da Anthropic, eliminando a aparência de dashboard SaaS e o excesso de cards/bordas/tiques de template, mantendo intactas todas as regras de negócio, simulação, radar, áudio, Game Over e testes.
+
+### Skills utilizadas e avaliação
+- **`frontend-design` (`anthropics/skills`, commit `719bc4d770751e89b8937629f83a2f87bcdef070`) — Instalada no projeto:** copiada via `npx skills add anthropics/skills --skill frontend-design -a antigravity --copy` em `.agents/skills/frontend-design/` e travada em `skills-lock.json`. Guiou a direção editorial, protagonismo único do radar, eliminação de cards SaaS repetitivos, remoção de rótulos `ALL-CAPS` e middle dots decorativos, e o processo em 2 passes (proposta visual aprovada antes da implementação + autocrítica com screenshots).
+- **`ui-skill` (`lcanady/ui-skill`, `@lhi/ui-skill@2.1.2`) — Investigada e não instalada:** o preset Vite/React da skill assume Tailwind CSS v3 (`tailwind.config.ts`, `@tailwind base/components/utilities`), recomenda `framer-motion`/`clsx`/`tailwind-merge`/`forwardRef` e estrutura `src/components/features/`, além de impor `backdrop-blur-xl` e sombras em camada dupla por padrão — em conflito técnico com Tailwind CSS v4 / React 19 / `docs/PROJECT_STRUCTURE.md` e em conflito visual com o brief. Foram adotados apenas os critérios objetivos compatíveis (tokens semânticos, 4 estados interativos, contraste WCAG AA e guarda `prefers-reduced-motion`).
+
+### Decisões de design
+- **White Theme padrão fixo (`color-scheme: light`):** fundo branco puro (`#ffffff`), superfície auxiliar discreta (`#f5f5f4`), tinta principal (`#0a0a0a`), cinza secundário (`#59595e`, contraste ~7:1), divisores finos (`#e4e4e2`), verde técnico (`#15803d`) reservado estritamente a sinais ativos e detecção, e vermelho técnico (`#c81e1e`) reservado estritamente a perigo crítico (`≤ 8 m`) e Game Over.
+- **Eliminação de cards empilhados:** removidos os dois `Card`s empilhados que envolviam o radar e a telemetria. O radar SVG repousa diretamente no palco branco sem moldura de card, sem gradiente radial decorativo e sem `backdrop-blur`. `Card` do `shadcn/ui` permanece reservado apenas à moldura editorial limpa da tela de **Game Over** (`shadow-none`, `border-t-2 border-t-destructive`).
+- **Composição responsiva editorial:** coluna única limpa no mobile (`390×844`) com CTA principal acima da dobra, expandindo para layout editorial em 2 colunas no desktop (`lg:grid-cols-[1.15fr_0.85fr]`, `max-w-[920px]`) onde a experiência completa cabe em uma única tela `1280×800` sem scroll vertical.
+- **Hierarquia tipográfica editorial em sentence case:** `Geist Variable` local com distância em destaque (`text-3xl`/`text-4xl tabular-nums`), eliminação de `ALL-CAPS` em metadados e de middle dots (`·`) decorativos, e `font-mono` reservado apenas a graus, relógio e marcas de escala do radar.
+- **Reutilização seletiva de `shadcn/ui`:** `Button`, `Badge`, `Separator` e `Card` preservados sem instalar novos componentes ou bibliotecas.
+
+### Componentes alterados
+- `App` (`src/app/App.tsx`) — cabeçalho editorial, split em 2 colunas no desktop, leituras estruturadas por `Separator`, log de eventos com acento lateral sutil e rodapé em 2 colunas no desktop.
+- `RadarDisplay` (`src/features/radar/RadarDisplay.tsx` e `RadarDisplay.css`) — radar protagonista sobre branco (`340×340` viewBox, até `420px` no desktop), disco plano `#fafafa`, anéis hairline, legenda em sentence case e todas as animações funcionais preservadas.
+- `SignalMeter` (`src/features/radar/SignalMeter.tsx`) — barra fina de 12 segmentos (`h-1.5`), leitura sem middle dots e semântica `role="meter"` intacta.
+- `ManifestationAlert` (`src/features/radar/ManifestationAlert.tsx`) — Game Over editorial em White Theme com silhueta geométrica de traço fino (sem gradiente decorativo nem sombra pesada).
+
+### Arquivos criados
+- `.agents/skills/frontend-design/SKILL.md`
+- `.agents/skills/frontend-design/LICENSE.txt`
+- `skills-lock.json`
+
+### Arquivos modificados
+- `.prettierignore`
+- `index.html`
+- `src/styles/globals.css`
+- `src/app/App.tsx`
+- `src/features/radar/RadarDisplay.tsx`
+- `src/features/radar/RadarDisplay.css`
+- `src/features/radar/SignalMeter.tsx`
+- `src/features/radar/ManifestationAlert.tsx`
+- `README.md`
+- `docs/PROJECT_STRUCTURE.md`
+- `docs/IMPLEMENTATION_LOG.md`
+
+### Arquivos removidos
+- Nenhum.
+
+### Dependências adicionadas ou removidas
+- Nenhuma dependência npm adicionada ou removida (`package.json` e `package-lock.json` intactos).
+
+### Validação
+- Format: PASS (`npm run format:check`)
+- Lint: PASS (`npm run lint` — 0 erros, 0 warnings)
+- Testes: PASS (`npm test` — 3 arquivos, 28 testes aprovados sem alteração de regras ou testes)
+- Build: PASS (`npm run build` — `tsc --noEmit` + `vite build`, 2402 módulos)
+- Verificação visual mobile (`390×844`) e desktop (`1280×800`): PASS (White Theme padrão, 0 erros de console, zero overflow horizontal, composição desktop em 2 colunas sem scroll vertical, radar animado com 1–3 blips, controle de áudio e estados Pronto/Ativa/Encerrada validados)
+
+### Limitações conhecidas
+- Em viewports móveis muito curtas (`<= 844px`), o rodapé de avisos de simulação e segurança fica logo abaixo da dobra (o radar, as leituras e o botão principal permanecem totalmente visíveis acima da dobra).
+- Rótulos internos de escala do radar (`50m`, `75m`) foram calibrados propositalmente como marcas secundárias discretas para não competir visualmente com os sinais ativos.
+- Testes E2E com Playwright e próximas etapas funcionais (Geolocation API, Dexie/IndexedDB, PWA) continuam no roadmap posterior.
+
+### Commit
+- SHA: registrado no histórico da branch `main` no commit desta entrega.
+- Mensagem: `feat: redesign UI with editorial minimal white theme`
+
+### Deploy
+- NOT CHECKED (aguarda CI no GitHub Actions e sincronização automática do Render após o push).
+
+
 
 

@@ -1,4 +1,3 @@
-import { Card } from '@/components/ui/card';
 import type { InvestigationStatus, RadarSignal } from '@/features/entities/domain/entity';
 import { cn } from '@/lib/utils';
 import './RadarDisplay.css';
@@ -12,9 +11,9 @@ export interface RadarDisplayProps {
   hasCriticalSignal: boolean;
 }
 
-const VIEWBOX_SIZE = 320;
+const VIEWBOX_SIZE = 340;
 const CENTER = VIEWBOX_SIZE / 2;
-const RADAR_RADIUS = 134;
+const RADAR_RADIUS = 144;
 const RING_FRACTIONS = [0.25, 0.5, 0.75, 1] as const;
 const DEGREE_TICKS = Array.from({ length: 12 }, (_, index) => index * 30);
 
@@ -45,64 +44,42 @@ export function RadarDisplay({
     : 'Radar em espera. Inicie uma investigação para acompanhar sinais simulados.';
 
   return (
-    <Card
-      className={cn(
-        'relative flex flex-col items-center gap-1.5 rounded-2xl border bg-card px-4 py-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.3),0_12px_32px_rgba(0,0,0,0.35)] ring-0 transition-colors',
-        hasCriticalSignal
-          ? 'border-destructive-border bg-destructive-soft/35'
-          : isActive
-            ? 'border-signal-border/80'
-            : 'border-border',
-      )}
-      aria-label="Visor do radar"
-    >
-      <div
-        className="flex w-full items-center justify-between font-mono text-[11px] font-medium tracking-[0.06em] text-muted-foreground tabular-nums"
-        aria-hidden="true"
-      >
-        <span>ALCANCE {detectionRadiusMeters} m</span>
-        <span className={cn(hasCriticalSignal && 'font-semibold text-destructive')}>
-          CRÍTICO ≤ {criticalDistanceMeters} m
-        </span>
-      </div>
-
+    <section className="flex flex-col items-center gap-4" aria-label="Visor do radar">
       <div className="relative flex w-full items-center justify-center">
         <svg
-          className="radar-svg block aspect-square w-full max-w-[308px]"
+          className="radar-svg block aspect-square w-full max-w-[320px] lg:max-w-[420px]"
           viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}
           role="img"
           aria-label={ariaLabel}
         >
           <defs>
-            <radialGradient id="radar-well-gradient" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#0d1712" />
-              <stop offset="70%" stopColor="#08100c" />
-              <stop offset="100%" stopColor="#050907" />
-            </radialGradient>
             <linearGradient id="radar-sweep-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#2ee07d" stopOpacity="0" />
-              <stop offset="100%" stopColor="#2ee07d" stopOpacity="0.3" />
+              <stop offset="0%" stopColor="#15803d" stopOpacity="0" />
+              <stop offset="100%" stopColor="#15803d" stopOpacity="0.18" />
             </linearGradient>
             <clipPath id="radar-disc-clip">
               <circle cx={CENTER} cy={CENTER} r={RADAR_RADIUS} />
             </clipPath>
           </defs>
 
-          {/* Outer instrument rim & porcelain radar disc */}
-          <circle cx={CENTER} cy={CENTER} r={RADAR_RADIUS + 10} className="radar-outer-ring" />
+          {/* Outer hairline frame & crisp flat instrument disc */}
+          <circle cx={CENTER} cy={CENTER} r={RADAR_RADIUS + 12} className="radar-outer-ring" />
           <circle
             cx={CENTER}
             cy={CENTER}
             r={RADAR_RADIUS}
-            fill="url(#radar-well-gradient)"
-            className={cn('radar-disc', isActive && 'radar-disc--active')}
+            className={cn(
+              'radar-disc',
+              isActive && 'radar-disc--active',
+              hasCriticalSignal && 'radar-disc--critical',
+            )}
           />
 
-          {/* Degree ticks along outer perimeter */}
+          {/* Degree ticks along perimeter */}
           {DEGREE_TICKS.map((deg) => {
             const rad = (deg * Math.PI) / 180;
             const isCardinal = deg % 90 === 0;
-            const inner = RADAR_RADIUS - (isCardinal ? 7 : 4);
+            const inner = RADAR_RADIUS - (isCardinal ? 8 : 4);
             const x1 = CENTER + Math.sin(rad) * inner;
             const y1 = CENTER - Math.cos(rad) * inner;
             const x2 = CENTER + Math.sin(rad) * RADAR_RADIUS;
@@ -150,11 +127,11 @@ export function RadarDisplay({
           <circle
             cx={CENTER}
             cy={CENTER}
-            r={Math.max(12, criticalRingRadius)}
-            className={`radar-critical-ring ${hasCriticalSignal ? 'radar-critical-ring--alert' : ''}`}
+            r={Math.max(13, criticalRingRadius)}
+            className={cn('radar-critical-ring', hasCriticalSignal && 'radar-critical-ring--alert')}
           />
 
-          {/* Rotating sweep arm */}
+          {/* Functional rotating radar sweep */}
           {isActive && (
             <g clipPath="url(#radar-disc-clip)">
               <g className="radar-sweep-arm">
@@ -176,39 +153,39 @@ export function RadarDisplay({
           )}
 
           {/* Cardinal indicators */}
-          <text x={CENTER} y={CENTER - RADAR_RADIUS + 18} className="radar-cardinal">
+          <text x={CENTER} y={CENTER - RADAR_RADIUS + 20} className="radar-cardinal">
             N
           </text>
-          <text x={CENTER + RADAR_RADIUS - 15} y={CENTER + 4} className="radar-cardinal">
+          <text x={CENTER + RADAR_RADIUS - 16} y={CENTER + 4} className="radar-cardinal">
             L
           </text>
-          <text x={CENTER} y={CENTER + RADAR_RADIUS - 10} className="radar-cardinal">
+          <text x={CENTER} y={CENTER + RADAR_RADIUS - 12} className="radar-cardinal">
             S
           </text>
-          <text x={CENTER - RADAR_RADIUS + 15} y={CENTER + 4} className="radar-cardinal">
+          <text x={CENTER - RADAR_RADIUS + 16} y={CENTER + 4} className="radar-cardinal">
             O
           </text>
 
           {/* Distance scale labels */}
-          <text x={CENTER + 5} y={CENTER - RADAR_RADIUS * 0.5 - 3} className="radar-scale-label">
+          <text x={CENTER + 6} y={CENTER - RADAR_RADIUS * 0.5 - 4} className="radar-scale-label">
             {Math.round(detectionRadiusMeters * 0.5)}m
           </text>
-          <text x={CENTER + 5} y={CENTER - RADAR_RADIUS * 0.75 - 3} className="radar-scale-label">
+          <text x={CENTER + 6} y={CENTER - RADAR_RADIUS * 0.75 - 4} className="radar-scale-label">
             {Math.round(detectionRadiusMeters * 0.75)}m
           </text>
 
           {/* Center investigator marker */}
-          <circle cx={CENTER} cy={CENTER} r={4} className="radar-origin" />
+          <circle cx={CENTER} cy={CENTER} r={3.5} className="radar-origin" />
           <polygon
-            points={`${CENTER},${CENTER - 9} ${CENTER - 3.5},${CENTER - 2} ${CENTER + 3.5},${CENTER - 2}`}
+            points={`${CENTER},${CENTER - 9.5} ${CENTER - 3.5},${CENTER - 2.5} ${CENTER + 3.5},${CENTER - 2.5}`}
             className="radar-origin-heading"
           />
 
           {/* Simulated entity signal markers */}
           {isActive &&
             visibleSignals.map((signal) => {
-              const cx = CENTER + signal.normalizedX * (RADAR_RADIUS - 8);
-              const cy = CENTER - signal.normalizedY * (RADAR_RADIUS - 8);
+              const cx = CENTER + signal.normalizedX * (RADAR_RADIUS - 9);
+              const cy = CENTER - signal.normalizedY * (RADAR_RADIUS - 9);
               const haloRadius = 8 + signal.intensity * 10;
               const colorClass = getBlipColorClass(signal);
               const unstableClass = signal.unstable ? 'radar-blip--unstable' : '';
@@ -230,23 +207,28 @@ export function RadarDisplay({
 
         {!isActive && (
           <div
-            className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-card/95 px-3 py-1.5 text-center font-mono text-[11px] font-medium tracking-[0.1em] whitespace-nowrap text-muted-foreground shadow-xs backdrop-blur-xs"
+            className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md border border-border bg-background px-3.5 py-1.5 text-center text-xs font-medium whitespace-nowrap text-muted-foreground"
             aria-hidden="true"
           >
-            {status === 'ended' ? 'VARREDURA ENCERRADA' : 'RADAR EM ESPERA'}
+            {status === 'ended' ? 'Varredura encerrada' : 'Radar em espera'}
           </div>
         )}
       </div>
 
       <div
-        className="flex w-full items-center justify-between font-mono text-[11px] font-medium tracking-[0.06em] text-muted-foreground tabular-nums"
+        className="flex w-full max-w-[320px] items-center justify-between text-xs text-muted-foreground tabular-nums lg:max-w-[420px]"
         aria-hidden="true"
       >
-        <span>MODO SIMULADO</span>
-        <span className={cn(visibleSignals.length > 0 && isActive && 'font-semibold text-signal')}>
-          SINAIS {visibleSignals.length}/{maxEntities}
+        <div className="flex items-center gap-4">
+          <span>Raio {detectionRadiusMeters} m</span>
+          <span className={cn(hasCriticalSignal && 'font-medium text-destructive')}>
+            Zona crítica {criticalDistanceMeters} m
+          </span>
+        </div>
+        <span className={cn(visibleSignals.length > 0 && isActive && 'font-medium text-signal')}>
+          {visibleSignals.length} de {maxEntities} sinais
         </span>
       </div>
-    </Card>
+    </section>
   );
 }

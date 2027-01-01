@@ -41,7 +41,7 @@ export function SignalMeter({ intensity, level }: SignalMeterProps) {
 
   return (
     <div
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-2.5"
       role="meter"
       aria-label="Intensidade do sinal simulado"
       aria-valuemin={0}
@@ -50,22 +50,20 @@ export function SignalMeter({ intensity, level }: SignalMeterProps) {
       aria-valuetext={`${LEVEL_LABELS[level]} (${percent}%)`}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">Intensidade do sinal</span>
-        <span
-          className={cn('font-mono text-xs font-semibold tabular-nums', LEVEL_TEXT_CLASSES[level])}
-        >
-          {LEVEL_LABELS[level]} · {percent}%
+        <span className="text-xs text-muted-foreground">Intensidade do sinal</span>
+        <span className={cn('text-xs font-medium tabular-nums', LEVEL_TEXT_CLASSES[level])}>
+          {LEVEL_LABELS[level]} <span className="font-mono">({percent}%)</span>
         </span>
       </div>
 
-      <div className="grid h-2.5 grid-cols-12 gap-1" aria-hidden="true">
+      <div className="grid h-1.5 grid-cols-12 gap-1" aria-hidden="true">
         {Array.from({ length: TOTAL_SEGMENTS }, (_, index) => {
           const isLit = index < litSegments;
           return (
             <span
               key={index}
               className={cn(
-                'rounded-[3px] transition-colors duration-200',
+                'rounded-[2px] transition-colors duration-150',
                 isLit ? getSegmentTone(index) : 'bg-secondary',
               )}
             />
