@@ -6,7 +6,7 @@ Este documento registra a revisão da documentação e das decisões técnicas a
 
 A revisão verifica consistência, identifica riscos e separa decisões já aprovadas de pontos que ainda precisam de validação. Não autoriza expansão do escopo por conta própria.
 
-**Estado desta revisão:** revisão documental e arquitetural preliminar concluída; implementação condicionada às decisões pendentes indicadas neste documento.
+**Estado desta revisão:** revisão documental e arquitetural concluída; decisões mínimas da v0.1 consolidadas. A implementação inicial está liberada dentro do escopo definido.
 
 ## 2. Doc Review
 
@@ -42,11 +42,11 @@ O README passa a ser uma visão geral subordinada aos requisitos funcionais deta
 | Playwright | Útil para fluxos críticos no navegador. | Introduzir testes E2E essenciais, sem criar uma suíte excessiva no primeiro commit. |
 | ESLint + Prettier | Adequados para consistência. | Manter. |
 | vite-plugin-pwa | Adequado para instalação e app shell. | Manter; definir estratégia de cache e atualização sem prometer funcionamento offline de serviços externos. |
-| IndexedDB + Dexie.js | Pode suportar persistência local. | Adiar até existir dado persistente real na v0.1; não adicionar banco local apenas por antecipação. |
-| Leaflet + OpenStreetMap | Pode oferecer contexto cartográfico, mas não é necessário para a mecânica inicial do radar. | Não incluir no primeiro incremento sem requisito de mapa geográfico explícito. |
+| IndexedDB + Dexie.js | Adequado para preferências e histórico local simples, com exportação/importação. | Usar apenas para esses dados; não criar coleção, inventário ou progressão. |
+| Leaflet + OpenStreetMap | Não são necessários para o radar abstrato da v0.1. | Não instalar nem integrar na v0.1. |
 | Geolocation API | Necessária se a distribuição das entidades depender da posição do jogador. | Implementar com permissão explícita, tratamento de erro e precisão informada pelo dispositivo. |
 | DeviceOrientation API | Suporte e permissões variam entre navegadores e dispositivos. | Tratar como capacidade opcional; radar deve ter alternativa sem bússola/sensor. |
-| MediaDevices API | Não necessária para a v0.1. | Adiar para a v0.2. |
+| MediaDevices API | Não necessária para a v0.1. | Não instalar nem solicitar permissão; avaliar na v0.2. |
 | Web Audio API | Útil para sinais e susto, mas pode depender de gesto do usuário para iniciar áudio. | Tratar áudio como capacidade opcional e respeitar políticas do navegador. |
 | Canvas API | Pode servir para radar, mas SVG/CSS também podem ser suficientes. | Escolher a solução mais simples após protótipo; não assumir Canvas sem necessidade. |
 
@@ -61,7 +61,7 @@ O README passa a ser uma visão geral subordinada aos requisitos funcionais deta
 7. **PWA não significa offline total.** O app shell pode ser armazenado em cache; localização depende do dispositivo e recursos cartográficos externos, caso adicionados, podem exigir internet.
 8. **Acessibilidade e segurança.** Não depender exclusivamente de cor ou áudio para comunicar sinais; oferecer controles legíveis e orientar o jogador a parar em local seguro.
 9. **Áudio.** O jogo deve continuar utilizável se o áudio estiver desativado ou bloqueado pelo navegador.
-10. **Persistência com propósito.** Não implementar coleção ou banco local amplo antes de definir exatamente quais registros da investigação precisam sobreviver ao encerramento.
+10. **Persistência com propósito.** Persistir apenas preferências e histórico resumido de investigações via Dexie; não guardar coordenadas precisas nem criar coleção.
 
 ### 3.3 Arquitetura mínima recomendada para v0.1
 
@@ -75,21 +75,23 @@ O README passa a ser uma visão geral subordinada aos requisitos funcionais deta
 
 Esta é uma separação lógica, não uma exigência de criar dezenas de arquivos ou abstrações genéricas. O agente deve começar pequeno e extrair módulos quando houver responsabilidade concreta.
 
-### 3.4 Decisões de produto ainda necessárias
+### 3.4 Decisões de produto consolidadas
 
-A especificação registra parâmetros em aberto. Antes de finalizar o comportamento jogável, o responsável pelo projeto deve aprovar ao menos:
+As decisões abaixo estão aprovadas para a v0.1 e substituem as pendências anteriores:
 
-- Se a localização real é obrigatória para o primeiro protótipo ou se a primeira iteração deve usar uma localização simulada.
-- Qual experiência mínima deve ocorrer quando localização não estiver disponível.
-- Se a v0.1 terá persistência de algum registro de investigação ou se toda a sessão será temporária.
-- Parâmetros iniciais de raio, número de sinais simultâneos, intensidade e distância crítica.
-- Se Leaflet/mapa geográfico é realmente necessário na v0.1.
+- **Modo de jogo:** single-player, com uma tela principal de investigação e radar abstrato.
+- **Localização:** usar localização aproximada do dispositivo quando autorizada e disponível. Em caso de recusa ou falha, oferecer modo simulado claramente identificado; não bloquear a experiência.
+- **Mapa:** não usar Leaflet, OpenStreetMap, tiles ou navegação na v0.1.
+- **Parâmetros iniciais:** até três sinais simultâneos, raio virtual de 100 m e distância crítica virtual de 8 m. Uma manifestação depende também de condição probabilística; proximidade sozinha não causa Game Over.
+- **Persistência:** Dexie/IndexedDB para preferências e histórico resumido de investigações; exportação/importação JSON. Não salvar coordenadas precisas, trajetos, coleção ou inventário.
+- **Câmera/AR:** fora da v0.1; avaliar somente na v0.2.
+- **Arquitetura:** React + TypeScript + Vite, CSS/SVG e módulos pequenos. Não criar backend, autenticação, multiplayer, serviços remotos ou abstrações prematuras.
 
-O Gemini pode apresentar uma proposta curta e tecnicamente justificada para esses pontos, mas não deve transformá-los em decisões de produto sem aprovação.
+Essas escolhas deliberadamente limitam o projeto a um jogo pequeno. Os parâmetros poderão ser balanceados após testes, sem exigir nova arquitetura.
 
 ## 4. Gate de implementação
 
-A implementação da v0.1 pode começar quando:
+A implementação da v0.1 está liberada dentro dos limites documentados:
 
 - [x] README e especificação deixam claro que câmera/AR não fazem parte da v0.1.
 - [x] Captura/coleção não é tratada como objetivo central.
@@ -100,7 +102,7 @@ A implementação da v0.1 pode começar quando:
 
 ## 5. Como usar esta revisão
 
-Esta revisão é uma referência inicial, não uma aprovação permanente de qualquer implementação futura. Mudanças de stack, permissões, persistência, arquitetura ou escopo devem ser reavaliadas quando surgirem evidências concretas.
+Esta revisão aprova somente a v0.1 descrita nos documentos atuais; não autoriza recursos futuros nem expansão automática de escopo. Mudanças de stack, permissões, persistência, arquitetura ou escopo devem ser reavaliadas quando surgirem evidências concretas.
 
 Após cada entrega relevante, o revisor deve verificar:
 - **Doc Review:** documentação atualizada, coerente e compatível com o comportamento entregue.
