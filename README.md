@@ -2,291 +2,162 @@
 
 > Explore o desconhecido. Descubra o que se esconde ao seu redor.
 
-**Ghost Detector** é uma experiência mobile-first de exploração paranormal fictícia, inspirada em jogos baseados em localização como Pokémon GO. O aplicativo utiliza a localização aproximada do jogador e um radar simulado para criar encontros com entidades sobrenaturais fictícias geradas proceduralmente.
+**Ghost Detector** é um jogo mobile-first de investigação paranormal fictícia. O jogador utiliza um detector simulado para investigar sinais e manifestações de entidades virtuais. A experiência é single-player e prioriza um ciclo simples de investigação, suspense e encerramento.
 
-> **Aviso:** todas as entidades, aparições, leituras e detecções paranormais são simuladas. O projeto é uma experiência de entretenimento; não detecta fantasmas ou atividade paranormal real.
+> **Aviso:** entidades, sinais, distâncias e manifestações são simulados. O aplicativo é uma experiência de entretenimento; não detecta fantasmas nem atividade paranormal real.
 
 ## Status do projeto
 
-- **Versão do brief:** 0.1.0
-- **Etapa:** primeira entrega da v0.1 concluída (scaffold React/TypeScript/Vite, interface mobile-first e radar funcional em modo simulado)
-- **Plataforma-alvo:** navegadores Android e Progressive Web App (PWA)
+- **Versão em desenvolvimento:** 0.1.0
+- **Etapa atual:** primeira entrega concluída — scaffold, interface mobile-first e radar em modo simulado.
+- **Próxima etapa:** integrar manifestação condicional, Game Over e efeito sonoro.
+- **Plataforma-alvo:** navegadores mobile, com PWA planejada para a v0.1.
 - **Repositório:** https://github.com/josevitor10975/ghost-detector
 
-**Documentação:** [Especificação do MVP](docs/MVP_SPECIFICATION.md) · [Estrutura do projeto e pipeline de entidades](docs/PROJECT_STRUCTURE.md) · [Doc Review e Tech Review](docs/REVIEW.md) · [Implementation Log](docs/IMPLEMENTATION_LOG.md)
+**Documentação:** [Especificação do MVP](docs/MVP_SPECIFICATION.md) · [Estrutura do projeto](docs/PROJECT_STRUCTURE.md) · [Doc Review e Tech Review](docs/REVIEW.md) · [Implementation Log](docs/IMPLEMENTATION_LOG.md)
 
-## Visão do produto
+## Ciclo principal
 
-O mundo real será o cenário de exploração. Entidades fictícias serão distribuídas proceduralmente em posições geográficas aproximadas ao redor do jogador.
+1. O jogador inicia uma investigação.
+2. O aplicativo utiliza a localização aproximada, quando disponível, ou oferece um modo simulado claramente identificado.
+3. O radar apresenta sinais virtuais e indicadores de direção, distância e intensidade.
+4. As entidades podem permanecer detectáveis, apresentar sinais intermitentes, mudar sua posição simulada ou desaparecer.
+5. Uma manifestação pode ocorrer quando as condições de proximidade crítica e probabilidade forem satisfeitas.
+6. A manifestação encerra a investigação com feedback visual, efeito sonoro opcional e mensagem **GAME OVER**.
 
-O ciclo principal da v0.1:
-
-1. O jogador inicia uma investigação e, quando necessário, concede permissão de localização.
-2. O aplicativo inicia a simulação de entidades virtuais próximas.
-3. O radar apresenta sinais e indicadores de direção/distância simuladas.
-4. A intensidade do detector muda conforme a proximidade virtual.
-5. Entidades podem permanecer detectáveis, apresentar sinais instáveis, mudar sua posição simulada ou desaparecer.
-6. Uma manifestação pode ocorrer na interface do jogo e, sob condições definidas, encerrar a investigação com um evento de susto.
-
-A câmera e as aparições em PNG sobre o vídeo ao vivo estão planejadas para a **v0.2**. A v0.1 não usa câmera, mapa geográfico nem realidade aumentada.
-
-A experiência é single-player. A v0.1 não terá mapa, câmera, coleção, contas, multiplayer ou backend. O foco é um único ciclo simples de investigação com radar, sinais e evento de manifestação.
-
-## Stack tecnológica da v0.1
-
-| Camada | Tecnologia | Responsabilidade |
-|---|---|---|
-| Interface | React | Interface baseada em componentes |
-| Linguagem principal | TypeScript | Lógica da aplicação e tipagem |
-| Build e desenvolvimento | Vite | Servidor local e compilação |
-| Estilização | CSS3 | Layout responsivo, animações e efeitos |
-| PWA | vite-plugin-pwa | Instalação e cache do app shell |
-| Banco local | IndexedDB | Persistência de dados estruturados |
-| Abstração do banco | Dexie.js | Esquema e operações no IndexedDB |
-| Mapas | Leaflet | Visualização geográfica |
-| Dados cartográficos | OpenStreetMap | Tiles e contexto geográfico |
-| Localização | Geolocation API | Posição aproximada do jogador |
-| Câmera | MediaDevices API | Acesso à câmera traseira e vídeo ao vivo |
-| Orientação | DeviceOrientation API | Direção do radar, quando suportada |
-| Gráficos | SVG e CSS | Radar e efeitos visuais simples |
-| Áudio | Web Audio API | Alertas e efeitos sonoros |
-| Testes | Vitest e React Testing Library | Testes unitários e de componentes |
-| Testes E2E | Playwright | Validação de fluxos no navegador |
-| Qualidade | ESLint e Prettier | Análise e padronização do código |
-| Hospedagem | Render | Hospedagem estática |
-| CI | GitHub Actions | Verificações e build automatizado |
-
-### Linguagens
-
-- **TypeScript:** lógica da aplicação e componentes React.
-- **HTML5:** estrutura e recursos nativos do navegador.
-- **CSS3:** estilos, responsividade e animações.
-
-JavaScript também poderá ser utilizado em arquivos de configuração e ferramentas quando necessário.
-
-A stack acima é a referência aprovada para a v0.1. Não adicionar bibliotecas de mapas, câmera, AR ou serviços externos sem necessidade funcional e aprovação.
-
-## Arquitetura da aplicação
-
-A arquitetura deve ser proporcional ao tamanho do jogo: poucos módulos claros, sem sistemas genéricos ou infraestrutura desnecessária. A simulação pode ser testada sem interface e sem GPS real.
-
-A aplicação será organizada em poucos módulos com responsabilidades claras. Evitar abstrações prematuras e estruturas vazias.
-
-### Camera Engine
-
-Planejado para a **v0.2**. Não faz parte do escopo funcional obrigatório da v0.1.
-
-- Solicitar acesso à câmera somente quando o recurso for ativado.
-- Priorizar a câmera traseira em dispositivos móveis.
-- Exibir o vídeo ao vivo e renderizar aparições fictícias sobre ele.
-- Aplicar efeitos visuais opcionais, respeitando o desempenho do dispositivo.
-
-**Escopo inicial de AR:** sobreposição visual 2D sobre o vídeo da câmera. Rastreamento espacial avançado e frameworks nativos de realidade aumentada ficam fora do escopo planejado.
-
-### Geolocation Engine
-
-- Solicitar localização quando a exploração começar.
-- Acompanhar a posição aproximada pela Geolocation API.
-- Considerar a margem de precisão informada pelo dispositivo.
-- Calcular distância e direção entre jogador e entidades.
-- Tratar permissões negadas, GPS indisponível e posições desatualizadas.
-
-### Spawn Engine
-
-- Gerar entidades fictícias ao redor da posição aproximada do jogador.
-- Atribuir identificador, coordenadas, raridade e duração.
-- Manter posições geográficas estáveis durante a sessão.
-- Evitar regeneração a cada renderização ou pequena atualização do GPS.
-- Utilizar raio, probabilidade e limite de entidades configuráveis.
-
-### Radar Engine
-
-- Exibir radar circular com animação de varredura.
-- Representar entidades próximas por marcadores.
-- Calcular direção e distância aproximadas.
-- Ajustar intensidade do sinal conforme a proximidade.
-- Utilizar orientação do dispositivo quando disponível e autorizada.
-- Oferecer alternativa quando os sensores não forem suportados ou confiáveis.
-
-### Entity System
-
-Cada definição estática de entidade deverá possuir:
-
-- Identificador único.
-- Nome e tipo.
-- Raridade.
-- Coordenadas geográficas aproximadas.
-- Data de criação e expiração.
-- Estado de descoberta.
-- Referência opcional para recurso visual.
-
-Categorias iniciais de raridade:
-
-- Common
-- Uncommon
-- Rare
-- Epic
-- Legendary
-
-A v0.1 utiliza as entidades como elementos da investigação e do radar. Um sistema de coleção não é requisito central da primeira versão.
-
-### Persistence Layer
-
-O **Dexie.js sobre IndexedDB** será utilizado para armazenar dados estruturados localmente:
-
-- Entidades geradas e descobertas.
-- Histórico de encontros.
-- Progresso e estatísticas do jogador.
-- Estado relevante da exploração.
-
-O **LocalStorage** ficará restrito a pequenas preferências, como configurações de áudio e efeitos visuais.
-
-Deverá existir exportação e importação dos dados locais para backup e restauração do progresso. A interface precisa informar que os dados do navegador podem ser perdidos quando o usuário limpa os dados do site ou remove o aplicativo.
-
-## Experiência e identidade visual
-
-A direção visual será a de um instrumento de investigação paranormal:
-
-- Fundos escuros e detalhes em verde fosforescente.
-- Controles e indicadores inspirados em radares.
-- Tratamento de câmera com visão noturna.
-- Interferências, linhas de varredura e ruído sutis.
-- Animações atmosféricas, sem excesso de movimento.
-- Tipografia técnica e legível.
-- Controles adequados ao toque e layouts mobile-first.
-
-Seções principais propostas:
-
-1. **Exploração:** experiência principal e atividade próxima.
-2. **Radar:** localização aproximada das entidades.
-3. **Câmera:** vídeo ao vivo e aparições simuladas.
-4. **Coleção:** entidades descobertas.
-5. **Configurações:** permissões e preferências.
-
-## Privacidade e segurança
-
-- Solicitar localização e câmera de forma transparente, somente quando necessário.
-- Processar localmente os quadros da câmera e os dados de localização.
-- Não enviar gravações ou coordenadas do jogador para servidores.
-- Evitar armazenar histórico de localização além do necessário para a experiência.
-- Utilizar precisão geográfica compatível com o propósito do jogo.
-- Identificar claramente todas as detecções como simulações.
-- Não incentivar a entrada em propriedades privadas ou áreas restritas.
-- Orientar o jogador a prestar atenção ao ambiente e nunca interagir com a tela ao atravessar ruas ou dirigir.
+A aproximação, por si só, não deve provocar Game Over. O jogador pode interromper a investigação sem penalidade.
 
 ## Escopo da v0.1
 
 ### Incluído
 
 - Interface responsiva e mobile-first.
+- Investigação single-player com radar abstrato.
+- Geração e comportamento procedural de até três sinais simultâneos.
+- Localização aproximada via Geolocation API, com fallback simulado.
+- Intensidade e distância virtuais dos sinais.
+- Manifestação condicional na interface e encerramento Game Over.
+- Efeito sonoro básico, sem tornar o áudio obrigatório.
+- Preferências e histórico resumido de investigações em armazenamento local (Dexie.js sobre IndexedDB).
+- Exportação e importação de dados locais em JSON validado.
 - PWA instalável.
-- Posicionamento GPS aproximado.
-- Geração procedural de entidades geográficas.
-- Radar interativo.
-- Acesso à câmera traseira.
-- Aparições simuladas sobre o vídeo ao vivo.
-- Sinalização de proximidade.
-- Coleção de entidades e histórico de encontros.
-- Persistência local com IndexedDB e Dexie.js.
-- Efeitos sonoros básicos.
-- Exportação e importação do progresso.
-- Testes automatizados e deploy de produção.
+- Testes automatizados, CI e publicação estática.
 
-### Fora do escopo inicial
+### Fora do escopo da v0.1
 
-- Câmera e aparições sobre vídeo ao vivo (planejadas para v0.2).
-- Coleção de entidades, raridades e progressão extensa.
-- Mapas geográficos e navegação.
-- Câmera e aparições sobre vídeo ao vivo (planejadas para v0.2).
-- Coleção de entidades, raridades e progressão extensa.
-- Mapas geográficos e navegação.
-- Multiplayer e encontros compartilhados.
-- Contas e autenticação.
-- Banco de dados remoto ou backend da aplicação.
-- Sincronização em nuvem.
-- Recursos sociais e rankings globais.
-- Detecção paranormal real.
-- Rastreamento espacial 3D ou AR nativa avançada.
+- Câmera, vídeo ao vivo e aparições sobre a imagem da câmera (planejados para v0.2).
+- Realidade aumentada ou rastreamento espacial 3D.
+- Mapas geográficos, tiles, navegação ou rotas.
+- Coleção, inventário, captura, raridades e progressão extensa.
+- Contas, autenticação, multiplayer ou recursos sociais.
+- Backend, banco de dados remoto ou sincronização em nuvem.
 - Rastreamento de localização em segundo plano.
+- Detecção paranormal real.
 
-Essas limitações mantêm a primeira versão focada e leve. Recursos adicionais poderão ser reavaliados em versões futuras, conforme a necessidade.
+## Stack tecnológica
 
-## Infraestrutura e entrega contínua (CI/CD)
+### Implementada na primeira entrega
 
-O fluxo de desenvolvimento e publicação utiliza o GitHub como fonte de verdade, GitHub Actions para integração contínua (CI) e Render para entrega contínua e hospedagem (CD).
+| Camada | Tecnologia | Uso |
+|---|---|---|
+| Interface | React 19 | Componentes e composição da aplicação |
+| Linguagem | TypeScript 5.8 | Lógica e tipagem |
+| Desenvolvimento/build | Vite 6 | Servidor local e compilação |
+| Estilização | CSS3 | Layout, responsividade e animações |
+| Radar | SVG + CSS | Representação visual dos sinais |
+| Testes | Vitest + React Testing Library | Testes unitários e de componentes |
+| Qualidade | ESLint + Prettier | Lint e formatação |
 
-### Fluxo de desenvolvimento e publicação
+### Planejada para etapas seguintes da v0.1
 
-1. **Implementação — Gemini:** o agente codificador analisa o projeto, implementa somente o escopo aprovado, executa verificações locais, atualiza a documentação afetada e prepara um commit.
-2. **Versionamento — GitHub:** o agente envia o commit diretamente para a branch principal `main`.
-3. **Integração contínua — GitHub Actions:** um push na branch `main` dispara o workflow de CI, que instala as dependências, executa lint, testes automatizados e valida o build de produção.
-4. **Entrega contínua — Render:** a integração nativa com GitHub detecta o push na branch `main` e inicia o processo de deploy. O Render deverá ser configurado para aguardar a aprovação dos checks de CI antes de publicar.
-5. **Produção:** após a validação, o Render constrói e publica a aplicação estática. A nova versão fica disponível aos usuários por HTTPS.
+| Tecnologia | Responsabilidade |
+|---|---|
+| Geolocation API | Localização aproximada, com tratamento de permissões e precisão |
+| Web Audio API | Efeitos sonoros opcionais |
+| Dexie.js + IndexedDB | Preferências e histórico resumido local |
+| vite-plugin-pwa | Manifesto, instalação e cache do app shell |
+| Playwright | Testes E2E dos fluxos críticos |
+| GitHub Actions | CI: lint, testes e build |
+| Render | Hospedagem estática via HTTPS |
 
-GitHub Actions e Render reagem ao mesmo push, mas têm responsabilidades distintas: Actions valida a alteração; Render detecta a atualização do repositório e executa o deploy. **O GitHub Actions não precisa enviar um Deploy Hook ou uma requisição ao Render** neste modelo.
+Não há dependência de Leaflet, OpenStreetMap, MediaDevices API ou bibliotecas de AR na v0.1. Não adicionar serviços externos ou dependências sem necessidade funcional e aprovação.
 
-### Configuração do Render
+## Parâmetros iniciais da simulação
+
+| Parâmetro | Valor inicial |
+|---|---:|
+| Sinais simultâneos | Até 3 |
+| Raio virtual de geração | 100 m |
+| Distância crítica virtual | 8 m |
+
+Os parâmetros são valores iniciais para testes e balanceamento. As posições das entidades devem permanecer estáveis durante a sessão, com mudanças pontuais. A manifestação depende também de uma condição probabilística; proximidade isolada não força o evento.
+
+## Arquitetura e princípios
+
+A arquitetura deve permanecer proporcional ao tamanho do jogo:
+
+- Separar domínio e simulação da interface React.
+- Manter o motor de simulação testável sem GPS ou APIs do navegador.
+- Utilizar adaptadores pequenos para capacidades do dispositivo.
+- Criar módulos somente quando houver responsabilidade concreta.
+- Evitar abstrações prematuras, backend e infraestrutura desnecessária.
+- Não persistir coordenadas precisas nem trajetos.
+- Identificar claramente o modo simulado e todas as manifestações como ficção.
+
+## Privacidade e segurança
+
+- Solicitar localização somente quando a investigação começar.
+- Considerar a margem de precisão informada pelo dispositivo.
+- Não enviar coordenadas ou gravações para servidores.
+- Não armazenar coordenadas precisas ou trajetos no histórico.
+- Oferecer modo simulado quando a localização estiver indisponível ou for negada.
+- Não incentivar corrida, travessia de ruas, entrada em propriedades privadas ou acesso a áreas restritas.
+- Permitir interromper a investigação a qualquer momento.
+- O áudio deve ser opcional e respeitar as políticas de reprodução do navegador.
+
+## Critérios de conclusão da v0.1
+
+A v0.1 será considerada pronta quando:
+
+- O ciclo de investigação puder ser iniciado, acompanhado e encerrado.
+- Até três sinais forem gerados dentro do raio virtual definido.
+- A intensidade reagir à distância simulada ou à localização aproximada.
+- O modo simulado funcionar quando a localização não estiver disponível.
+- A manifestação ocorrer somente quando as condições da simulação forem satisfeitas.
+- O Game Over encerrar a investigação sem apagar o histórico persistente.
+- O feedback visual e sonoro funcionar, com alternativa utilizável quando o áudio estiver indisponível.
+- Preferências e histórico resumido forem persistidos localmente.
+- Exportação e importação JSON validada funcionarem.
+- A PWA puder ser instalada em navegador compatível.
+- Testes, lint e build forem aprovados e a aplicação estiver publicada via HTTPS.
+
+## Desenvolvimento e responsabilidades
+
+- **Gemini — implementação:** analisa o código existente, implementa tarefas aprovadas, executa verificações, atualiza a documentação afetada e registra as entregas em `IMPLEMENTATION_LOG.md`.
+- **ChatGPT — revisão:** realiza Doc Review e Tech Review independentes, compara código e documentação, identifica riscos e registra os resultados em `REVIEW.md`.
+- **Responsável pelo projeto:** aprova decisões de produto, escopo e mudanças técnicas relevantes.
+
+O trabalho ocorre diretamente na branch principal `main`. Um push não comprova, por si só, que CI ou deploy foram concluídos.
+
+### CI/CD planejado
+
+1. Um push na `main` inicia GitHub Actions.
+2. O workflow instala dependências e executa lint, testes e build.
+3. O Render publica o site estático após os checks de CI configurados serem aprovados.
+4. O resultado do workflow e o deploy devem ser verificados separadamente.
+
+Configuração prevista do Render:
 
 | Configuração | Valor |
 |---|---|
-| Tipo de serviço | Static Site |
-| Repositório | `josevitor10975/ghost-detector` |
-| Branch de produção | `main` |
+| Tipo | Static Site |
+| Branch | `main` |
 | Build Command | `npm ci && npm run build` |
 | Publish Directory | `dist` |
-| Deploy automático | Ativado para push na `main` |
-| Deploy após CI | Aguardar checks de CI aprovados |
+| Deploy | Após aprovação dos checks de CI |
 
-O Render executará seu próprio build para gerar os arquivos publicados em `dist/`. O build executado no GitHub Actions funciona como validação independente; portanto, o projeto poderá ser compilado mais de uma vez no fluxo.
-
-Se a aplicação adotar roteamento client-side com React Router, deverá ser configurada uma regra de rewrite para direcionar rotas da SPA a `/index.html`.
-
-O Render será responsável por hospedar os arquivos estáticos; não será necessário manter VPS, container ou servidor Node.js persistente para o MVP. A configuração final dos comandos deverá acompanhar os scripts e dependências realmente presentes no projeto.
-
-Os tiles do mapa são fornecidos por um serviço externo e podem exigir conexão com a internet. A atribuição do OpenStreetMap e as políticas de uso do provedor de tiles deverão ser respeitadas.
-
-## Critérios de aceitação
-
-A v0.1 estará pronta para a primeira publicação quando:
-
-- Puder ser instalado e iniciado em um navegador Android compatível.
-- A localização aproximada funcionar quando autorizada, com modo simulado utilizável quando indisponível.
-- Até três sinais forem gerados e mantidos estáveis durante a investigação.
-- Distância e intensidade do radar reagirem à posição aproximada ou à simulação local.
-- A câmera traseira exibir vídeo ao vivo.
-- Aparições simuladas puderem ser renderizadas sobre o vídeo.
-- Encontros puderem ser registrados e consultados na coleção.
-- O progresso permanecer salvo após fechar e reabrir o aplicativo.
-- Exportação e importação do progresso local funcionarem.
-- Permissões negadas e recursos não suportados forem tratados adequadamente.
-- A aplicação de produção estiver disponível via HTTPS.
-- Testes e verificações automatizadas forem concluídos com sucesso.
-
-## Responsabilidades de implementação
-
-O agente codificador utilizado no projeto será o **Gemini**. Suas responsabilidades são:
-
-- Analisar a estrutura e os padrões existentes antes de alterar o código.
-- Implementar somente os requisitos e o escopo aprovados.
-- Instalar e configurar dependências necessárias, justificando mudanças relevantes na stack.
-- Criar e manter testes automatizados pertinentes às alterações.
-- Executar localmente as verificações disponíveis, incluindo lint, testes e build.
-- Corrigir falhas identificadas antes de enviar as alterações.
-- Atualizar o README e outras documentações afetadas pela implementação.
-- Revisar o estado final das alterações e preparar commits descritivos.
-- Enviar commits diretamente para a branch principal `main`.
-
-### Responsabilidades da automação
-
-- **GitHub:** armazenar o código e o histórico de commits; a branch `main` é a fonte de verdade.
-- **GitHub Actions (CI):** iniciar automaticamente após push na `main`, instalar dependências e executar lint, testes e build.
-- **Render (CD):** detectar push na `main` pela integração com GitHub, aguardar os checks de CI configurados e publicar a aplicação após a aprovação.
-- **Responsável pelo projeto:** revisar decisões de arquitetura, escopo, segurança e alterações de infraestrutura.
-
-O agente codificador não deve considerar um push como confirmação de que a aplicação foi publicada. O resultado do CI deve ser verificado no GitHub Actions e o resultado do deploy, no Render.
-
-As decisões de arquitetura e o escopo permanecem sujeitos à revisão do responsável pelo projeto. Decisões técnicas relevantes e desvios da proposta devem ser documentados com suas justificativas. Não ampliar o MVP nem adicionar infraestrutura sem aprovação.
+A configuração será validada quando o pipeline for implementado. O projeto não requer VPS, container ou servidor persistente para o MVP.
 
 ---
 
-**Princípio do projeto:** construir uma experiência mobile leve, sustentável e extensível. Priorizar o ciclo central de exploração antes de adicionar novos sistemas de gameplay.
+**Princípio do projeto:** construir primeiro um ciclo de investigação pequeno, funcional e confiável. Recursos futuros não devem atrasar nem ampliar desnecessariamente a v0.1.
