@@ -1,0 +1,187 @@
+.app-shell {
+  width: 100%;
+  max-width: 440px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.instrument-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 4px;
+}
+
+.instrument-header__identity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.instrument-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.instrument-subtitle {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.status-tag {
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+.status-tag--active {
+  background: var(--signal-phosphor-soft);
+  border-color: rgba(53, 232, 135, 0.42);
+  color: var(--signal-phosphor);
+}
+
+.status-tag--ended {
+  background: rgba(154, 178, 165, 0.12);
+  color: var(--text-secondary);
+}
+
+.instrument-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.telemetry-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.telemetry-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-raised);
+  border: 1px solid rgba(138, 194, 163, 0.09);
+}
+
+.telemetry-label {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.telemetry-value {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.telemetry-log {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-radar-well);
+  border: 1px solid rgba(138, 194, 163, 0.12);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+}
+
+.controls-bar {
+  display: flex;
+}
+
+.control-btn {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 12px 18px;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition:
+    transform 0.12s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.control-btn:active {
+  transform: scale(0.985);
+}
+
+.control-btn--start {
+  background: var(--signal-phosphor);
+  color: #04140b;
+}
+
+.control-btn--start:hover {
+  background: #4ef098;
+}
+
+.control-btn--stop {
+  background: var(--bg-surface-raised);
+  border-color: rgba(255, 90, 103, 0.45);
+  color: #ffd9dd;
+}
+
+.control-btn--stop:hover {
+  background: rgba(255, 90, 103, 0.16);
+}
+
+.safety-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.safety-footer p {
+  margin: 0;
+}
+
+.safety-footer strong {
+  color: var(--text-secondary);
+  font-weight: 600;
+}

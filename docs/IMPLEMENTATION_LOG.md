@@ -125,3 +125,81 @@ Resolver decisões pendentes e alinhar README, especificação, revisão técnic
 ### Commit
 - SHA: será preenchido após a criação do commit.
 - Mensagem: docs: simplify v0.1 scope and resolve specification gaps.
+
+## 2026-12-31 — Primeira entrega da v0.1: scaffold, interface mobile-first e radar simulado
+
+### Objetivo
+Implementar o scaffold da aplicação com React, TypeScript e Vite, construir a interface mobile-first e entregar o primeiro radar funcional com entidades simuladas, mantendo rigorosamente o escopo aprovado da v0.1 e cobertura de testes para as regras centrais da simulação.
+
+### Implementado
+- Scaffold completo com React 19, TypeScript 5.8 (strict), Vite 6, ESLint 9 (flat config), Prettier 3, Vitest 3 e React Testing Library.
+- Domínio puro de entidades (`src/features/entities/domain/entity.ts`) com os parâmetros consolidados da v0.1: até 3 sinais simultâneos, raio virtual de 100 m, distância crítica virtual de 8 m, cálculo de distância, rumo/direção cardeal e níveis de intensidade.
+- Motor de simulação desacoplado de React e APIs do navegador (`src/features/entities/simulation/simulation.ts`), com relógio (`now`) e PRNG (`rng`) injetáveis, ciclo de investigação (`idle`, `active`, `ended`), comportamentos (`steady`, `intermittent`, `drifting`, `approaching`), expiração/desaparecimento inesperado, regra probabilística de manifestação (`evaluateManifestationCondition`) e projeção de leitura para o radar (`getRadarSnapshot`).
+- Hook fino de orquestração (`src/features/exploration/useInvestigation.ts`) conectando o ciclo de investigação a um loop de atualização de 500 ms.
+- Interface mobile-first de instrumento paranormal em CSS3 puro e SVG (`RadarDisplay`, `SignalMeter`, `App`), com modo simulado explicitamente identificado, medidor acessível de intensidade (texto + percentual + segmentos visuais), log de eventos em tempo real (`aria-live="polite"`), controles de iniciar/encerrar investigação sem penalidade e avisos de simulação fictícia e segurança.
+- Suíte de testes unitários para regras centrais da simulação (15 testes) e testes de componentes do fluxo principal (2 testes).
+
+### Arquivos criados
+- `.gitignore`
+- `.prettierignore`
+- `.prettierrc`
+- `eslint.config.js`
+- `index.html`
+- `package.json`
+- `package-lock.json`
+- `tsconfig.json`
+- `vite.config.ts`
+- `src/app/App.tsx`
+- `src/app/main.tsx`
+- `src/features/entities/domain/entity.ts`
+- `src/features/entities/simulation/simulation.ts`
+- `src/features/exploration/useInvestigation.ts`
+- `src/features/radar/RadarDisplay.tsx`
+- `src/features/radar/RadarDisplay.css`
+- `src/features/radar/SignalMeter.tsx`
+- `src/features/radar/SignalMeter.css`
+- `src/styles/tokens.css`
+- `src/styles/global.css`
+- `src/styles/App.css`
+- `tests/setup.ts`
+- `tests/unit/simulation.test.ts`
+- `tests/components/App.test.tsx`
+
+### Arquivos modificados
+- `README.md`
+- `docs/IMPLEMENTATION_LOG.md`
+
+### Arquivos removidos
+- Nenhum.
+
+### Decisões técnicas
+- **Simulação pura em coordenadas cartesianas virtuais relativas ao jogador (`x`, `y` em metros):** simplifica o cálculo determinístico de distância, rumo e comportamentos sem depender de GPS real ou bibliotecas externas, facilitando a integração futura com deslocamentos aproximados da Geolocation API.
+- **Radar implementado com SVG + CSS3 puro (sem Canvas nem bibliotecas visuais):** atende ao critério de simplicidade do `REVIEW.md`, garante nitidez em qualquer densidade de tela mobile, facilita acessibilidade (`role="img"`, `aria-label`) e respeita `prefers-reduced-motion`.
+- **Dependências estritamente limitadas à primeira entrega:** não foram instalados `dexie`, `vite-plugin-pwa`, `@playwright/test`, Leaflet ou bibliotecas de câmera/AR nesta etapa, evitando dependências sem uso antes das entregas correspondentes.
+- **Sem fontes externas (CDN) e com favicon SVG inline:** evita requisições externas desnecessárias, reduz latência e elimina erro 404 de `/favicon.ico`.
+- **Árvore de diretórios sem pastas vazias:** seguida a convenção de `docs/PROJECT_STRUCTURE.md` criando somente diretórios com código real nesta entrega.
+
+### Validação
+- Format: PASS (`npm run format:check` — todos os arquivos compatíveis com Prettier)
+- Lint: PASS (`npm run lint` — 0 erros, 0 warnings)
+- Testes: PASS (`npm test` — 2 arquivos de teste, 17 testes aprovados em 2.15s)
+- Build: PASS (`npm run build` — `tsc --noEmit` + `vite build`, 38 módulos transformados em 1.64s)
+- Verificação visual mobile (390×844): PASS (estados pronto, ativo com blips simulados e encerrado validados no navegador; corrigidos alinhamento de rótulos, legenda de espera centralizada e favicon inline)
+- E2E: NOT RUN (Playwright reservado para entrega posterior)
+
+### Limitações e pendências
+- Operação atual exclusivamente em modo simulado; adaptador de Geolocation API e orientação opcional ficam para entrega posterior da v0.1.
+- Evento visual de manifestação/Game Over e efeitos sonoros (Web Audio API) ficam para a próxima etapa da v0.1 (a regra probabilística `evaluateManifestationCondition` já está modelada e testada no motor).
+- Persistência local (Dexie/IndexedDB + backup JSON), configuração de PWA (`vite-plugin-pwa`), testes E2E (Playwright) e workflow de CI no GitHub Actions ficam para entregas seguintes da v0.1.
+
+### Documentação
+- `README.md` (status do projeto atualizado)
+- `docs/IMPLEMENTATION_LOG.md` (esta entrada)
+
+### Commit
+- SHA: pendente de registro após criação do commit nesta entrega.
+- Mensagem: `feat: scaffold v0.1 app with mobile-first UI and simulated radar`
+
+### Deploy
+- NOT CHECKED (pipeline de CI/CD e hospedagem no Render ainda não configurados nesta entrega).
+

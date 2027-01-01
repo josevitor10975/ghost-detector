@@ -9,7 +9,7 @@
 ## Status do projeto
 
 - **Versão do brief:** 0.1.0
-- **Etapa:** documentação consolidada; pronto para iniciar a implementação da v0.1
+- **Etapa:** primeira entrega da v0.1 concluída (scaffold React/TypeScript/Vite, interface mobile-first e radar funcional em modo simulado)
 - **Plataforma-alvo:** navegadores Android e Progressive Web App (PWA)
 - **Repositório:** https://github.com/josevitor10975/ghost-detector
 
