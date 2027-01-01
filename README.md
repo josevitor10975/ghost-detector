@@ -204,9 +204,27 @@ Essas limitações mantêm a primeira versão focada e leve. Recursos adicionais
 - GitHub será o repositório de código e fonte de verdade do projeto.
 - A branch principal de desenvolvimento será `main`.
 - GitHub Actions executará verificações, testes e validação do build.
-- Render hospedará a aplicação estática em produção.
-- Um subdomínio personalizado e HTTPS serão configurados para produção.
+- **Render Static Site** será o host oficial da aplicação em produção.
+- O deploy será integrado ao repositório GitHub e acompanhará a branch `main`.
+- A aplicação será publicada a partir do diretório `dist/`, gerado pelo Vite.
+- Comando de build esperado: `npm ci && npm run build`.
+- O deploy de produção deverá ocorrer após as verificações de CI serem aprovadas.
+- HTTPS será fornecido pelo Render; domínio personalizado poderá ser configurado posteriormente.
 - O build de produção não deverá depender de um servidor de aplicação persistente.
+
+### Configuração do Render
+
+| Configuração | Valor |
+|---|---|
+| Tipo de serviço | Static Site |
+| Repositório | `josevitor10975/ghost-detector` |
+| Branch de produção | `main` |
+| Build Command | `npm ci && npm run build` |
+| Publish Directory | `dist` |
+
+Se a aplicação adotar roteamento client-side com React Router, deverá ser configurada uma regra de rewrite para direcionar rotas da SPA a `/index.html`.
+
+O Render será responsável por hospedar os arquivos estáticos; não será necessário manter VPS, container ou servidor Node.js persistente para o MVP. O pipeline de CI do GitHub Actions continuará responsável pelas verificações automatizadas. A configuração final dos comandos deverá acompanhar os scripts e dependências realmente presentes no projeto.
 
 Os tiles do mapa são fornecidos por um serviço externo e podem exigir conexão com a internet. A atribuição do OpenStreetMap e as políticas de uso do provedor de tiles deverão ser respeitadas.
 
@@ -236,7 +254,7 @@ O agente de programação será responsável por:
 - Criar a estrutura da aplicação e seus módulos.
 - Implementar testes automatizados.
 - Manter README e demais documentações atualizados.
-- Realizar commits e enviar alterações para a branch `main).
+- Realizar commits e enviar alterações para a branch `main`.
 - Configurar e validar o deploy no Render por meio da integração disponível.
 
 As decisões de arquitetura e o escopo permanecem sujeitos à revisão do responsável pelo projeto. Decisões técnicas relevantes e desvios da proposta devem ser documentados com suas justificativas. Não ampliar o MVP nem adicionar infraestrutura sem aprovação.
