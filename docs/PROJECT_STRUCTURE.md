@@ -80,7 +80,8 @@ A estrutura é evolutiva. Criar diretórios e módulos somente quando houver có
 | `src/features/entities/simulation/` | Estados, eventos e comportamentos simulados das entidades. |
 | `src/features/entities/presentation/` | Adaptação dos dados das entidades para componentes visuais. |
 | `src/features/radar/` | Radar SVG autoral, indicadores de direção, distância, intensidade e alerta de manifestação/Game Over. |
-| `src/features/exploration/` | Fluxo de início, acompanhamento e encerramento de investigações. |\n| `src/features/location/` | Adaptador da Geolocation API; converte a resposta do navegador em um contrato de localização validado, sem expor APIs do browser ao domínio. |\n| `src/features/geography/` | Contratos de elementos geográficos, adaptador de provedor OSM/Overpass compatível e normalização/classificação de ruas, edifícios, parques e POIs. |\n| `src/features/map/` | Apresentação cartográfica com MapLibre GL JS; não contém regras de simulação paranormal. |
+| `src/features/exploration/` | Fluxo de início, acompanhamento e encerramento de investigações. |
+| `src/features/location/` | Adaptador da Geolocation API; converte a resposta do navegador em um contrato de localização validado, sem expor APIs do browser ao domínio. |\n| `src/features/geography/` | Contratos de elementos geográficos, adaptador de provedor OSM/Overpass compatível e normalização/classificação de ruas, edifícios, parques e POIs. |\n| `src/features/map/` | Apresentação cartográfica com MapLibre GL JS; não contém regras de simulação paranormal. |
 | `src/features/camera/` | Integração com câmera e composição de aparições, prevista para v0.2. |
 | `src/data/entities/` | Catálogo estático e metadados das entidades disponíveis no jogo (previsto para evolução futura). |
 | `src/components/ui/` | Componentes locais reutilizáveis adicionados seletivamente via shadcn/ui (`button.tsx`, `card.tsx`, `badge.tsx`, `separator.tsx`), sem regras de gameplay. |
