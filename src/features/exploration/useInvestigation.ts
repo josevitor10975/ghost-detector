@@ -17,6 +17,11 @@ import {
   type SimulationState,
 } from '../entities/simulation/simulation';
 import {
+  createBrowserGeolocationProvider,
+  type LocationProvider,
+} from '../location/geolocationAdapter';
+import type { LocationErrorCode, NormalizedLocation } from '../location/location';
+import {
   createManifestationAudioPlayer,
   type ManifestationAudioPlayer,
 } from '../../lib/manifestationAudio';
@@ -29,12 +34,17 @@ export interface UseInvestigationOptions {
   rng?: RandomFn;
   config?: SimulationConfig;
   audioPlayer?: ManifestationAudioPlayer;
+  locationProvider?: LocationProvider;
 }
 
 export interface InvestigationController {
   status: SimulationState['status'];
   endReason: InvestigationEndReason | null;
   isGameOver: boolean;
+  isAcquiringLocation: boolean;
+  location: NormalizedLocation | null;
+  locationFallbackReason: LocationErrorCode | null;
+  locationNotice: string | null;
   manifestation: ManifestationRecord | null;
   snapshot: RadarSnapshot;
   lastEvent: SimulationEvent | null;
@@ -57,6 +67,7 @@ export function useInvestigation(options: UseInvestigationOptions = {}): Investi
     rng = Math.random,
     config = DEFAULT_SIMULATION_CONFIG,
     audioPlayer: injectedAudioPlayer,
+    locationProvider: injectedLocationProvider,
   } = options;
 
   const internalAudioPlayerRef = useRef<ManifestationAudioPlayer | null>(null);
@@ -65,16 +76,34 @@ export function useInvestigation(options: UseInvestigationOptions = {}): Investi
   }
   const audioPlayer = injectedAudioPlayer ?? internalAudioPlayerRef.current!;
 
+  const internalLocationProviderRef = useRef<LocationProvider | null>(null);
+  if (!injectedLocationProvider && !internalLocationProviderRef.current) {
+    internalLocationProviderRef.current = createBrowserGeolocationProvider({ now });
+  }
+  const locationProvider = injectedLocationProvider ?? internalLocationProviderRef.current!;
+
   const audioSupported = audioPlayer.isSupported();
   const [audioEnabled, setAudioEnabled] = useState<boolean>(audioSupported);
   const [audioBlocked, setAudioBlocked] = useState<boolean>(false);
+  const [isAcquiringLocation, setIsAcquiringLocation] = useState<boolean>(false);
+  const [locationFallbackReason, setLocationFallbackReason] = useState<LocationErrorCode | null>(
+    null,
+  );
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
   const [state, setState] = useState<SimulationState>(() => createInitialSimulationState());
 
   const lastPlayedManifestationKeyRef = useRef<string | null>(null);
+  const mountedRef = useRef<boolean>(true);
+  const locationRequestIdRef = useRef<number>(0);
+  const acquiringRef = useRef<boolean>(false);
 
   useEffect(() => {
+    mountedRef.current = true;
     const ownedPlayer = internalAudioPlayerRef.current;
+
     return () => {
+      mountedRef.current = false;
+      locationRequestIdRef.current += 1;
       ownedPlayer?.dispose();
     };
   }, []);
@@ -95,14 +124,42 @@ export function useInvestigation(options: UseInvestigationOptions = {}): Investi
   }, [audioPlayer, audioSupported]);
 
   const start = useCallback(() => {
+    if (acquiringRef.current) {
+      return;
+    }
+
     setAudioBlocked(false);
+    // Unlock audio synchronously within the user click gesture before awaiting geolocation.
     if (audioEnabled && audioSupported) {
       void audioPlayer.unlock();
     }
-    setState((current) => startInvestigation(current, now(), rng, config));
-  }, [audioEnabled, audioPlayer, audioSupported, config, now, rng]);
+
+    const requestId = locationRequestIdRef.current + 1;
+    locationRequestIdRef.current = requestId;
+    acquiringRef.current = true;
+    setIsAcquiringLocation(true);
+    setLocationFallbackReason(null);
+    setLocationNotice(null);
+
+    void locationProvider.acquireLocation().then((result) => {
+      if (!mountedRef.current || locationRequestIdRef.current !== requestId) {
+        return;
+      }
+
+      acquiringRef.current = false;
+      setIsAcquiringLocation(false);
+      setLocationFallbackReason(result.fallbackReason);
+      setLocationNotice(result.message);
+      setState((current) => startInvestigation(current, now(), rng, config, result.location));
+    });
+  }, [audioEnabled, audioPlayer, audioSupported, config, locationProvider, now, rng]);
 
   const stop = useCallback(() => {
+    locationRequestIdRef.current += 1;
+    acquiringRef.current = false;
+    setIsAcquiringLocation(false);
+    setLocationFallbackReason(null);
+    setLocationNotice(null);
     setState((current) => stopInvestigation(current, now()));
   }, [now]);
 
@@ -169,6 +226,10 @@ export function useInvestigation(options: UseInvestigationOptions = {}): Investi
     status: state.status,
     endReason: state.endReason,
     isGameOver,
+    isAcquiringLocation,
+    location: state.referenceLocation,
+    locationFallbackReason,
+    locationNotice,
     manifestation: state.manifestation,
     snapshot,
     lastEvent: state.lastEvent,

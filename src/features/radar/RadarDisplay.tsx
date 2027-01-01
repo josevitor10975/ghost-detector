@@ -1,4 +1,5 @@
 import type { InvestigationStatus, RadarSignal } from '@/features/entities/domain/entity';
+import type { LocationSource } from '@/features/location/location';
 import { cn } from '@/lib/utils';
 import './RadarDisplay.css';
 
@@ -9,6 +10,7 @@ export interface RadarDisplayProps {
   criticalDistanceMeters: number;
   maxEntities: number;
   hasCriticalSignal: boolean;
+  locationSource?: LocationSource | null;
 }
 
 const VIEWBOX_SIZE = 340;
@@ -34,13 +36,19 @@ export function RadarDisplay({
   criticalDistanceMeters,
   maxEntities,
   hasCriticalSignal,
+  locationSource = null,
 }: RadarDisplayProps) {
   const visibleSignals = signals.filter((signal) => signal.visible);
   const criticalRingRadius = (criticalDistanceMeters / detectionRadiusMeters) * RADAR_RADIUS;
   const isActive = status === 'active';
 
+  const originText =
+    locationSource === 'device'
+      ? 'com localização aproximada do dispositivo'
+      : 'em modo de localização simulada';
+
   const ariaLabel = isActive
-    ? `Radar ativo em modo simulado com raio de ${detectionRadiusMeters} metros. ${visibleSignals.length} de ${maxEntities} sinais visíveis.`
+    ? `Radar ativo ${originText} e raio de ${detectionRadiusMeters} metros. ${visibleSignals.length} de ${maxEntities} sinais simulados visíveis.`
     : 'Radar em espera. Inicie uma investigação para acompanhar sinais simulados.';
 
   return (

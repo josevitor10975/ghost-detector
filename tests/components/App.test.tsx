@@ -5,6 +5,11 @@ import {
   DEFAULT_SIMULATION_CONFIG,
   type SimulationConfig,
 } from '../../src/features/entities/domain/entity';
+import type { LocationProvider } from '../../src/features/location/geolocationAdapter';
+import {
+  createSimulatedFallbackResult,
+  type LocationAcquisitionResult,
+} from '../../src/features/location/location';
 import type { ManifestationAudioPlayer } from '../../src/lib/manifestationAudio';
 
 function makeAudioMock(
@@ -19,11 +24,32 @@ function makeAudioMock(
   };
 }
 
+function makeLocationMock(result?: LocationAcquisitionResult): LocationProvider {
+  const defaultResult: LocationAcquisitionResult = result ?? {
+    location: {
+      latitude: -23.55052,
+      longitude: -46.633308,
+      accuracyMeters: 22,
+      timestamp: 10_000,
+      source: 'device',
+    },
+    fallbackReason: null,
+    message: 'Localização aproximada obtida (±22 m).',
+  };
+
+  return {
+    acquireLocation: vi.fn(async () => defaultResult),
+  };
+}
+
 /**
  * Deterministic RNG sequence that spawns 1 approaching entity just outside the critical zone
  * and succeeds on manifestation once it crosses <= 8 m.
  */
-function makeManifestationFlowOptions(audioPlayer: ManifestationAudioPlayer) {
+function makeManifestationFlowOptions(
+  audioPlayer: ManifestationAudioPlayer,
+  locationProvider: LocationProvider = makeLocationMock(),
+) {
   const config: SimulationConfig = {
     ...DEFAULT_SIMULATION_CONFIG,
     minSpawnDistanceMeters: 9,
@@ -58,6 +84,7 @@ function makeManifestationFlowOptions(audioPlayer: ManifestationAudioPlayer) {
       rng,
       config,
       audioPlayer,
+      locationProvider,
     },
     advanceClockAndTimers: (ms: number) => {
       const steps = Math.ceil(ms / 500);
@@ -72,13 +99,14 @@ function makeManifestationFlowOptions(audioPlayer: ManifestationAudioPlayer) {
   };
 }
 
-describe('App — v0.1 mobile-first simulated radar, manifestation, Game Over, and audio', () => {
+describe('App — v0.1 mobile-first radar, geolocation, manifestation, Game Over, and audio', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it('renders standby radar, simulation notice, and safety guidance on load', () => {
-    render(<App />);
+  it('renders standby radar, simulation notice, and safety guidance without requesting location on load', () => {
+    const locationProvider = makeLocationMock();
+    render(<App investigationOptions={{ locationProvider }} />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Ghost Detector' })).toBeInTheDocument();
     expect(screen.getByTestId('investigation-status')).toHaveTextContent('Pronto');
@@ -86,15 +114,25 @@ describe('App — v0.1 mobile-first simulated radar, manifestation, Game Over, a
     expect(screen.getByText(/Simulação fictícia:/i)).toBeInTheDocument();
     expect(screen.getByText(/pare em um local seguro/i)).toBeInTheDocument();
     expect(screen.queryAllByTestId('radar-signal-blip')).toHaveLength(0);
+    expect(locationProvider.acquireLocation).not.toHaveBeenCalled();
   });
 
-  it('starts an investigation, renders simulated radar blips, advances over time, and stops manually', () => {
+  it('starts an investigation with device location, renders blips, advances over time, and stops cleanly', async () => {
     vi.useFakeTimers();
-    render(<App />);
+    const locationProvider = makeLocationMock();
+    render(<App investigationOptions={{ locationProvider }} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Iniciar investigação' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Iniciar investigação' }));
+      await Promise.resolve();
+    });
 
+    expect(locationProvider.acquireLocation).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('investigation-status')).toHaveTextContent('Ativa');
+    expect(screen.getByTestId('location-source')).toHaveTextContent(
+      'Localização do dispositivo (±22 m)',
+    );
+    expect(screen.queryByTestId('location-notice')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Encerrar investigação' })).toBeInTheDocument();
 
     const blips = screen.getAllByTestId('radar-signal-blip');
@@ -113,6 +151,30 @@ describe('App — v0.1 mobile-first simulated radar, manifestation, Game Over, a
     expect(screen.getByRole('button', { name: 'Nova investigação' })).toBeInTheDocument();
     expect(screen.queryAllByTestId('radar-signal-blip')).toHaveLength(0);
     expect(screen.getByTestId('closest-distance')).toHaveTextContent('--');
+    expect(screen.getByTestId('location-source')).toHaveTextContent(
+      'Localização solicitada ao iniciar',
+    );
+  });
+
+  it('continues investigation in explicit simulated location mode when geolocation permission is denied', async () => {
+    vi.useFakeTimers();
+    const deniedProvider = makeLocationMock(
+      createSimulatedFallbackResult('permission_denied', 10_000),
+    );
+    render(<App investigationOptions={{ locationProvider: deniedProvider }} />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Iniciar investigação' }));
+      await Promise.resolve();
+    });
+
+    expect(deniedProvider.acquireLocation).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('investigation-status')).toHaveTextContent('Ativa');
+    expect(screen.getByTestId('location-source')).toHaveTextContent('Localização simulada');
+    expect(screen.getByTestId('location-notice')).toHaveTextContent(
+      /Permissão de localização negada/i,
+    );
+    expect(screen.getAllByTestId('radar-signal-blip').length).toBeGreaterThanOrEqual(1);
   });
 
   it('triggers manifestation, displays Game Over, plays audio once, stops ticks, and restarts cleanly', async () => {
@@ -122,7 +184,10 @@ describe('App — v0.1 mobile-first simulated radar, manifestation, Game Over, a
 
     render(<App investigationOptions={flow.options} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Iniciar investigação' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Iniciar investigação' }));
+      await Promise.resolve();
+    });
     expect(audioPlayer.unlock).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('investigation-status')).toHaveTextContent('Ativa');
 
@@ -150,7 +215,10 @@ describe('App — v0.1 mobile-first simulated radar, manifestation, Game Over, a
 
     // Restarting investigation without page reload returns cleanly to active radar.
     flow.resetRngForRestart();
-    fireEvent.click(screen.getByRole('button', { name: 'Iniciar nova investigação' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Iniciar nova investigação' }));
+      await Promise.resolve();
+    });
 
     expect(screen.queryByTestId('game-over-screen')).not.toBeInTheDocument();
     expect(screen.getByTestId('investigation-status')).toHaveTextContent('Ativa');
@@ -172,7 +240,10 @@ describe('App — v0.1 mobile-first simulated radar, manifestation, Game Over, a
     const audioButton = screen.getByRole('button', { name: /Áudio indisponível/i });
     expect(audioButton).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Iniciar investigação' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Iniciar investigação' }));
+      await Promise.resolve();
+    });
 
     await act(async () => {
       flow.advanceClockAndTimers(1000);
@@ -195,7 +266,10 @@ describe('App — v0.1 mobile-first simulated radar, manifestation, Game Over, a
 
     const { unmount } = render(<App investigationOptions={blockedFlow.options} />);
     const startButtons = screen.getAllByRole('button', { name: 'Iniciar investigação' });
-    fireEvent.click(startButtons[startButtons.length - 1]);
+    await act(async () => {
+      fireEvent.click(startButtons[startButtons.length - 1]);
+      await Promise.resolve();
+    });
 
     await act(async () => {
       blockedFlow.advanceClockAndTimers(1000);

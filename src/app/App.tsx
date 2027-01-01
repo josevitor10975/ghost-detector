@@ -1,4 +1,4 @@
-import { Play, RotateCcw, Square, Volume2, VolumeX } from 'lucide-react';
+import { MapPin, Play, RotateCcw, Square, Volume2, VolumeX } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -25,6 +25,10 @@ export function App({ investigationOptions }: AppProps = {}) {
   const {
     status,
     isGameOver,
+    isAcquiringLocation,
+    location,
+    locationFallbackReason,
+    locationNotice,
     manifestation,
     snapshot,
     lastEvent,
@@ -41,17 +45,33 @@ export function App({ investigationOptions }: AppProps = {}) {
   const isActive = status === 'active';
   const strongest = snapshot.strongestSignal;
 
-  const statusLabel = isGameOver
-    ? 'Game Over'
-    : status === 'active'
-      ? 'Ativa'
-      : status === 'ended'
-        ? 'Encerrada'
-        : 'Pronto';
+  const statusLabel = isAcquiringLocation
+    ? 'Localizando'
+    : isGameOver
+      ? 'Game Over'
+      : status === 'active'
+        ? 'Ativa'
+        : status === 'ended'
+          ? 'Encerrada'
+          : 'Pronto';
 
   const audioButtonLabel = !audioSupported ? 'Sem áudio' : audioEnabled ? 'Som ligado' : 'Som mudo';
 
   const isAudioOn = audioEnabled && audioSupported;
+
+  const locationSourceLabel = isAcquiringLocation
+    ? 'Obtendo localização do dispositivo...'
+    : location?.source === 'device'
+      ? `Localização do dispositivo (±${Math.round(location.accuracyMeters)} m)`
+      : location?.source === 'simulated'
+        ? 'Localização simulada'
+        : 'Localização solicitada ao iniciar';
+
+  const consoleMessage = isAcquiringLocation
+    ? 'Solicitando localização aproximada do dispositivo...'
+    : lastEvent
+      ? lastEvent.message
+      : 'Inicie uma investigação para ativar a varredura simulada.';
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col justify-between px-5 pt-[max(20px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))] lg:max-w-[920px] lg:px-10 lg:py-12">
@@ -63,7 +83,7 @@ export function App({ investigationOptions }: AppProps = {}) {
                 Ghost Detector
               </h1>
               <p className="m-0 text-xs text-muted-foreground">
-                Instrumento de investigação simulado
+                Instrumento de investigação paranormal
               </p>
             </div>
 
@@ -135,6 +155,7 @@ export function App({ investigationOptions }: AppProps = {}) {
                 criticalDistanceMeters={config.criticalDistanceMeters}
                 maxEntities={config.maxEntities}
                 hasCriticalSignal={snapshot.hasCriticalSignal}
+                locationSource={location?.source ?? null}
               />
             )}
           </div>
@@ -191,6 +212,42 @@ export function App({ investigationOptions }: AppProps = {}) {
                 level={isActive ? snapshot.overallLevel : 'none'}
               />
 
+              <div className="flex flex-col gap-1.5" aria-label="Origem da localização">
+                <div
+                  className="flex items-center gap-2 text-xs text-muted-foreground"
+                  data-testid="location-source"
+                >
+                  <MapPin
+                    className={cn(
+                      'size-3.5 shrink-0',
+                      location?.source === 'device'
+                        ? 'text-signal'
+                        : location?.source === 'simulated'
+                          ? 'text-signal-high'
+                          : 'text-muted-foreground',
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={cn(
+                      location?.source === 'device' && 'font-medium text-secondary-foreground',
+                      location?.source === 'simulated' && 'font-medium text-secondary-foreground',
+                    )}
+                  >
+                    {locationSourceLabel}
+                  </span>
+                </div>
+
+                {isActive && locationFallbackReason && locationNotice && (
+                  <p
+                    className="m-0 text-xs leading-relaxed text-muted-foreground"
+                    data-testid="location-notice"
+                  >
+                    {locationNotice}
+                  </p>
+                )}
+              </div>
+
               <div
                 className={cn(
                   'flex min-h-11 items-center gap-2.5 rounded-sm border border-border border-l-2 bg-surface px-3.5 py-2.5 font-mono text-xs leading-relaxed',
@@ -217,11 +274,7 @@ export function App({ investigationOptions }: AppProps = {}) {
                   )}
                   aria-hidden="true"
                 />
-                <span>
-                  {lastEvent
-                    ? lastEvent.message
-                    : 'Inicie uma investigação para ativar a varredura simulada.'}
-                </span>
+                <span>{consoleMessage}</span>
               </div>
             </div>
 
@@ -244,6 +297,7 @@ export function App({ investigationOptions }: AppProps = {}) {
                   type="button"
                   variant="default"
                   size="lg"
+                  disabled={isAcquiringLocation}
                   className="h-12 w-full gap-2 rounded-md bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:scale-[0.99]"
                   onClick={start}
                 >
@@ -252,11 +306,13 @@ export function App({ investigationOptions }: AppProps = {}) {
                   ) : (
                     <Play className="size-3.5" aria-hidden="true" />
                   )}
-                  {isGameOver
-                    ? 'Iniciar nova investigação'
-                    : status === 'ended'
-                      ? 'Nova investigação'
-                      : 'Iniciar investigação'}
+                  {isAcquiringLocation
+                    ? 'Obtendo localização...'
+                    : isGameOver
+                      ? 'Iniciar nova investigação'
+                      : status === 'ended'
+                        ? 'Nova investigação'
+                        : 'Iniciar investigação'}
                 </Button>
               )}
             </div>

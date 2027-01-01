@@ -14,6 +14,7 @@ import {
   type SimulatedEntity,
   type SimulationConfig,
 } from '../domain/entity';
+import type { NormalizedLocation } from '../../location/location';
 
 export type RandomFn = () => number;
 
@@ -51,6 +52,7 @@ export interface SimulationState {
   entities: SimulatedEntity[];
   lastEvent: SimulationEvent | null;
   manifestation: ManifestationRecord | null;
+  referenceLocation: NormalizedLocation | null;
 }
 
 export interface RadarSnapshot {
@@ -105,6 +107,7 @@ export function createInitialSimulationState(): SimulationState {
     entities: [],
     lastEvent: null,
     manifestation: null,
+    referenceLocation: null,
   };
 }
 
@@ -143,6 +146,7 @@ export function startInvestigation(
   now: number,
   rng: RandomFn = Math.random,
   config: SimulationConfig = DEFAULT_SIMULATION_CONFIG,
+  referenceLocation: NormalizedLocation | null = null,
 ): SimulationState {
   const initialCount = Math.min(config.maxEntities, rng() < 0.55 ? 2 : 1);
   let nextSeq = state.nextEntitySeq;
@@ -162,6 +166,7 @@ export function startInvestigation(
     nextEntitySeq: nextSeq,
     entities,
     manifestation: null,
+    referenceLocation,
     lastEvent: {
       type: 'investigation_started',
       timestamp: now,
@@ -185,6 +190,7 @@ export function stopInvestigation(state: SimulationState, now: number): Simulati
     lastTickAt: now,
     entities: [],
     manifestation: null,
+    referenceLocation: null,
     lastEvent: {
       type: 'investigation_ended',
       timestamp: now,
@@ -332,6 +338,7 @@ export function tickSimulation(
           lastTickAt: now,
           entities: [],
           manifestation,
+          referenceLocation: null,
           lastEvent: {
             type: 'entity_manifested',
             timestamp: now,

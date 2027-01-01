@@ -594,6 +594,70 @@ Estabelecer o tema escuro padrão (**Dark Scientific Instrument**) com identidad
 ### Deploy
 - NOT CHECKED (aguarda CI no GitHub Actions e sincronização automática do Render após o push).
 
+## 2027-01-01 — Etapa 3A: Geolocation API e fallback simulado
+
+### Objetivo
+Implementar a primeira camada isolada de geolocalização utilizando a Browser Geolocation API (`navigator.geolocation.getCurrentPosition`), com contrato normalizado (`latitude`, `longitude`, `accuracyMeters`, `timestamp`, `source`), validação de coordenadas e precisão, tratamento completo de erros/contexto inseguro, fallback simulado explícito e integração desacoplada ao fluxo de investigação.
+
+### Implementado
+- Módulo puro de contrato, validação e fallback em `src/features/location/location.ts` (zero dependência de `window`/`navigator`), definindo `NormalizedLocation`, `LocationSource` (`'device' | 'simulated'`), `LocationErrorCode` (7 cenários: `permission_denied`, `position_unavailable`, `timeout`, `api_unavailable`, `insecure_context`, `invalid_coordinates`, `insufficient_accuracy`), `validateDeviceLocation()` e `createSimulatedLocation()`.
+- Adaptador isolado da Browser Geolocation API em `src/features/location/geolocationAdapter.ts` (`createBrowserGeolocationProvider`), realizando exclusivamente aquisição pontual via `navigator.geolocation.getCurrentPosition` (sem `watchPosition`, sem rastreamento contínuo), validando `window.isSecureContext`, convertendo coordenadas/precisão/erros para o contrato normalizado e degradando com segurança para fallback simulado sem propagar `GeolocationPosition`.
+- Integração neutra no motor de simulação (`src/features/entities/simulation/simulation.ts`): `SimulationState.referenceLocation` armazena a localização normalizada recebida em `startInvestigation()` sem conhecer a origem técnica dos dados e limpa `referenceLocation` para `null` no encerramento manual ou Game Over (sem persistência de coordenadas).
+- Integração no fluxo de investigação (`src/features/exploration/useInvestigation.ts`): solicita localização apenas ao clicar em iniciar investigação, preserva o desbloqueio síncrono de áudio no gesto do usuário antes do `await`, protege contra respostas assíncronas obsoletas em caso de cancelamento/unmount e expõe `isAcquiringLocation`, `location`, `locationFallbackReason` e `locationNotice`.
+- Identificação visual explícita da origem da localização em `src/app/App.tsx` e contexto acessível em `src/features/radar/RadarDisplay.tsx`: exibe `Localização solicitada ao iniciar` (idle/ended), `Obtendo localização do dispositivo...` durante aquisição, `Localização do dispositivo (±X m)` quando obtida do GPS ou `Localização simulada` acompanhada do motivo do fallback quando degradado.
+- 15 novos testes automatizados (13 em `tests/unit/geolocation.test.ts`, 1 em `tests/unit/simulation.test.ts` e 1 em `tests/components/App.test.tsx`), elevando a suíte para 43 testes passando com a Geolocation API integralmente mockada.
+
+### Arquivos criados
+- `src/features/location/location.ts`
+- `src/features/location/geolocationAdapter.ts`
+- `tests/unit/geolocation.test.ts`
+
+### Arquivos modificados
+- `src/features/entities/simulation/simulation.ts`
+- `src/features/exploration/useInvestigation.ts`
+- `src/features/radar/RadarDisplay.tsx`
+- `src/app/App.tsx`
+- `tests/unit/simulation.test.ts`
+- `tests/components/App.test.tsx`
+- `README.md`
+- `docs/PROJECT_STRUCTURE.md`
+- `docs/IMPLEMENTATION_LOG.md`
+
+### Arquivos removidos
+- Nenhum.
+
+### Decisões técnicas
+- **Limiar inicial de precisão (`maxAccuracyMeters = 150 m`):** valor configurável via `LocationValidationConfig`, proporcional ao raio virtual de 100 m da v0.1 e sujeito a ajuste posterior conforme decisão em aberto de `docs/GEOLOCATION_AND_MAPS.md` seção 10.
+- **`enableHighAccuracy: false`, `timeout: 8000 ms` e `maximumAge: 30_000 ms`:** aquisição pontual aproximada compatível com privacidade, economia de bateria e resposta rápida em dispositivos móveis; se exceder 8 s, entra automaticamente em localização simulada sem travar o jogador.
+- **Fallback simulado honesto (`accuracyMeters: 0`, `source: 'simulated'`):** não inventa precisão falsa de GPS; a interface só apresenta `±X m` quando `source === 'device'`.
+- **Desbloqueio de áudio síncrono antes da chamada assíncrona de geolocalização:** garante compatibilidade com políticas de autoplay de navegadores móveis mesmo após aguardar o prompt de permissão do GPS.
+- **Zero dependências externas adicionadas** e nenhuma alteração em manifestação, áudio, Game Over ou regras de spawn/comportamento.
+
+### Validação
+- Format: PASS (`npm run format:check`)
+- Lint: PASS (`npm run lint` — 0 erros, 0 warnings)
+- Testes: PASS (`npm test` — 4 arquivos, 43 testes aprovados em 3.36s: `geolocation.test.ts` 13, `simulation.test.ts` 22, `manifestationAudio.test.ts` 3, `App.test.tsx` 5)
+- Build: PASS (`npm run build` — `tsc --noEmit` + `vite build`, 2404 módulos em 4.37s)
+- Auditoria de arquitetura: PASS (`src/features/entities` sem `navigator`/`window`/`GeolocationPosition`/`watchPosition`; zero `watchPosition` em `src/`; zero hex hardcoded em componentes)
+- Verificação visual mobile (`390×844`) e desktop (`1280×800`): PASS (estado inicial, timeout real em navegador headless ativando fallback `Localização simulada` com aviso explicativo, radar ativo e limpeza ao encerrar sem erros de console nem overflow)
+
+### Limitações conhecidas
+- Aquisição pontual única ao iniciar a investigação (`getCurrentPosition`); deslocamentos físicos durante a sessão não atualizam coordenadas automaticamente nesta etapa (por restrição de escopo e privacidade).
+- OpenStreetMap, Overpass API, MapLibre GL JS, mapa interativo, Dexie/IndexedDB e PWA permanecem para etapas posteriores.
+
+### Documentação
+- `README.md` (status da Etapa 3A e Geolocation API movida para stack implementada)
+- `docs/PROJECT_STRUCTURE.md` (correção de quebra de linha da tabela e detalhamento de `src/features/location/`)
+- `docs/IMPLEMENTATION_LOG.md` (esta entrada)
+
+### Commit
+- SHA: registrado no histórico da branch `main` no commit desta entrega.
+- Mensagem: `feat: implement geolocation api adapter and simulated fallback`
+
+### Deploy
+- NOT CHECKED (aguarda CI no GitHub Actions e sincronização automática do Render após o push).
+
+
 
 
 

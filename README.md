@@ -9,8 +9,8 @@
 ## Status do projeto
 
 - **Versão:** 0.1.0 em desenvolvimento.
-- **Etapa concluída:** scaffold inicial, radar em modo simulado, manifestação condicional, encerramento automático (Game Over), efeito sonoro opcional via Web Audio API e redesign **Dark Scientific Instrument** com Tailwind CSS v4 e shadcn/ui.
-- **Próxima etapa:** Etapa 3A — Geolocation API e fallback; depois Etapa 3B — contexto geográfico real e mapa interativo com dados OpenStreetMap. Persistência local (Dexie.js) e PWA permanecem em etapas posteriores.
+- **Etapa concluída:** Etapa 3A — adaptador isolado da Browser Geolocation API (`getCurrentPosition`), validação de coordenadas/precisão, tratamento de erros, fallback simulado explícito e integração desacoplada ao fluxo de investigação.
+- **Próxima etapa:** Etapa 3B — contexto geográfico real e mapa interativo com dados OpenStreetMap e MapLibre GL JS. Persistência local (Dexie.js) e PWA permanecem em etapas posteriores.
 - **Plataforma-alvo:** navegadores móveis; mapa interativo e contexto geográfico fazem parte da evolução da v0.1. Suporte PWA permanece planejado para etapa posterior.
 - **Repositório:** https://github.com/josevitor10975/ghost-detector
 
@@ -83,6 +83,7 @@ A proximidade crítica não provoca Game Over automaticamente. A manifestação 
 | Estilização | Tailwind CSS v4 (`@tailwindcss/vite`) + CSS3 | Tema **Dark Scientific Instrument** com tokens semânticos centralizados, gradientes funcionais sutis e responsividade |
 | Design system | shadcn/ui (`radix-nova`) + Lucide React | Componentes locais seletivos (`Button`, `Card`, `Badge`, `Separator`) e ícones simples |
 | Radar | SVG + CSS | Representação visual autoral dos sinais e da manifestação |
+| Localização | Browser Geolocation API (`getCurrentPosition`) | Aquisição pontual aproximada, validação de coordenadas/precisão e fallback simulado |
 | Áudio | Web Audio API | Efeito sonoro curto e opcional na manifestação |
 | Testes | Vitest + React Testing Library | Testes unitários e de componentes |
 | Qualidade | ESLint + Prettier | Lint e formatação |
@@ -91,7 +92,6 @@ A proximidade crítica não provoca Game Over automaticamente. A manifestação 
 
 | Tecnologia | Responsabilidade |
 |---|---|
-| Geolocation API | Localização aproximada, com tratamento de permissões e precisão |
 | OpenStreetMap | Dados geográficos de ruas, edifícios, parques e pontos de interesse |
 | Overpass API ou provedor compatível | Consultas geográficas por área e categorias de elementos OSM; provedor final sujeito a avaliação de limites/termos |
 | MapLibre GL JS | Renderização do mapa interativo e camadas visuais; mapa independente do radar paranormal |

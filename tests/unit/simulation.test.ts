@@ -61,6 +61,7 @@ function makeActiveState(
     entities,
     lastEvent: null,
     manifestation: null,
+    referenceLocation: null,
     ...overrides,
   };
 }
@@ -159,6 +160,46 @@ describe('Simulation lifecycle and spawn boundaries', () => {
     expect(second.id).toBe('sig-2');
     expect(first.expiresAt).toBeGreaterThan(first.createdAt);
     expect(first.criticalAttempted).toBe(false);
+  });
+
+  it('accepts a normalized location agnostically on start and clears it on stop', () => {
+    const deviceLocation = {
+      latitude: -23.55052,
+      longitude: -46.633308,
+      accuracyMeters: 22,
+      timestamp: 1000,
+      source: 'device' as const,
+    };
+    const simulatedLocation = {
+      latitude: 0,
+      longitude: 0,
+      accuracyMeters: 0,
+      timestamp: 1000,
+      source: 'simulated' as const,
+    };
+
+    const activeWithDevice = startInvestigation(
+      createInitialSimulationState(),
+      1000,
+      makeSequenceRng([0.3, 0.4, 0.5, 0.6]),
+      DEFAULT_SIMULATION_CONFIG,
+      deviceLocation,
+    );
+    const activeWithSimulated = startInvestigation(
+      createInitialSimulationState(),
+      1000,
+      makeSequenceRng([0.3, 0.4, 0.5, 0.6]),
+      DEFAULT_SIMULATION_CONFIG,
+      simulatedLocation,
+    );
+
+    expect(activeWithDevice.referenceLocation).toEqual(deviceLocation);
+    expect(activeWithSimulated.referenceLocation).toEqual(simulatedLocation);
+    // Simulation rules remain identical regardless of location source.
+    expect(activeWithDevice.entities).toEqual(activeWithSimulated.entities);
+
+    const ended = stopInvestigation(activeWithDevice, 2000);
+    expect(ended.referenceLocation).toBeNull();
   });
 });
 
