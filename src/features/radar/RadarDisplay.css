@@ -1,55 +1,55 @@
 .radar-outer-ring {
   fill: none;
-  stroke: oklch(0.91 0.004 240);
+  stroke: oklch(0.28 0.01 160);
   stroke-width: 1;
 }
 
 .radar-disc {
-  stroke: oklch(0.84 0.006 240);
+  stroke: oklch(0.32 0.015 160);
   stroke-width: 1.5;
   transition: stroke 0.25s ease;
 }
 
 .radar-disc--active {
-  stroke: oklch(0.75 0.095 152);
+  stroke: oklch(0.5 0.115 152);
 }
 
 .radar-axis {
-  stroke: oklch(0.88 0.006 240);
+  stroke: oklch(0.35 0.03 152 / 0.55);
   stroke-width: 1;
 }
 
 .radar-ring {
   fill: none;
-  stroke: oklch(0.88 0.008 160);
+  stroke: oklch(0.38 0.04 152 / 0.55);
   stroke-width: 1;
 }
 
 .radar-critical-ring {
-  fill: oklch(0.54 0.215 25 / 0.04);
-  stroke: oklch(0.68 0.14 25 / 0.55);
+  fill: oklch(0.68 0.21 24 / 0.06);
+  stroke: oklch(0.68 0.21 24 / 0.48);
   stroke-width: 1;
   stroke-dasharray: 3 3;
 }
 
 .radar-critical-ring--alert {
-  fill: oklch(0.54 0.215 25 / 0.12);
+  fill: oklch(0.68 0.21 24 / 0.18);
   stroke: var(--destructive);
   stroke-width: 1.5;
 }
 
 .radar-tick {
-  stroke: oklch(0.82 0.008 240);
+  stroke: oklch(0.42 0.04 152 / 0.55);
   stroke-width: 1;
 }
 
 .radar-tick--major {
-  stroke: oklch(0.62 0.012 240);
+  stroke: oklch(0.62 0.09 152 / 0.78);
   stroke-width: 1.4;
 }
 
 .radar-cardinal {
-  fill: oklch(0.36 0.01 250);
+  fill: oklch(0.76 0.015 160);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
@@ -58,7 +58,7 @@
 }
 
 .radar-scale-label {
-  fill: oklch(0.52 0.01 250);
+  fill: oklch(0.6 0.015 160);
   font-family: var(--font-mono);
   font-size: 8.5px;
 }
@@ -78,12 +78,12 @@
 
 .radar-sweep-leading-edge {
   stroke: var(--signal);
-  stroke-opacity: 0.7;
+  stroke-opacity: 0.8;
   stroke-width: 1.5;
 }
 
 .radar-blip-core {
-  stroke: #ffffff;
+  stroke: #050907;
   stroke-width: 1.5;
   transition:
     cx 0.45s linear,

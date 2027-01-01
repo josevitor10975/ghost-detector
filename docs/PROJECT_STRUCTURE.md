@@ -85,7 +85,7 @@ A estrutura é evolutiva. Criar diretórios e módulos somente quando houver có
 | `src/data/entities/` | Catálogo estático e metadados das entidades disponíveis no jogo (previsto para evolução futura). |
 | `src/components/ui/` | Componentes locais reutilizáveis adicionados seletivamente via shadcn/ui (`button.tsx`, `card.tsx`, `badge.tsx`, `separator.tsx`), sem regras de gameplay. |
 | `src/lib/` | Utilitários técnicos compartilhados (`utils.ts` para `cn` e `manifestationAudio.ts` para Web Audio API). |
-| `src/styles/` | Folha global do design system (`globals.css` com Tailwind CSS v4 e variáveis semânticas do White Theme). |
+| `src/styles/` | Folha global do design system (`globals.css` com Tailwind CSS v4 e variáveis semânticas do Dark Theme). |
 | `src/types/` | Tipos compartilhados que não pertençam a uma feature específica. |
 | `tests/` | Testes unitários, de componentes e de ponta a ponta. |
 | `docs/` | Especificações e decisões técnicas do projeto. |

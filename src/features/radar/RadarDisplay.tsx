@@ -47,9 +47,9 @@ export function RadarDisplay({
   return (
     <Card
       className={cn(
-        'relative flex flex-col items-center gap-1.5 rounded-2xl border bg-card px-4 py-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_8px_24px_rgba(0,0,0,0.03)] ring-0 transition-colors',
+        'relative flex flex-col items-center gap-1.5 rounded-2xl border bg-card px-4 py-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.3),0_12px_32px_rgba(0,0,0,0.35)] ring-0 transition-colors',
         hasCriticalSignal
-          ? 'border-destructive-border bg-destructive-soft/20'
+          ? 'border-destructive-border bg-destructive-soft/35'
           : isActive
             ? 'border-signal-border/80'
             : 'border-border',
@@ -75,13 +75,13 @@ export function RadarDisplay({
         >
           <defs>
             <radialGradient id="radar-well-gradient" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#ffffff" />
-              <stop offset="68%" stopColor="#f8faf9" />
-              <stop offset="100%" stopColor="#f1f5f3" />
+              <stop offset="0%" stopColor="#0d1712" />
+              <stop offset="70%" stopColor="#08100c" />
+              <stop offset="100%" stopColor="#050907" />
             </radialGradient>
             <linearGradient id="radar-sweep-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#169c57" stopOpacity="0" />
-              <stop offset="100%" stopColor="#169c57" stopOpacity="0.22" />
+              <stop offset="0%" stopColor="#2ee07d" stopOpacity="0" />
+              <stop offset="100%" stopColor="#2ee07d" stopOpacity="0.3" />
             </linearGradient>
             <clipPath id="radar-disc-clip">
               <circle cx={CENTER} cy={CENTER} r={RADAR_RADIUS} />

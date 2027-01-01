@@ -27,7 +27,7 @@ export function ManifestationAlert({ manifestation, audioStatus }: Manifestation
 
   return (
     <Card
-      className="animate-in fade-in zoom-in-95 flex flex-col items-center gap-3 rounded-2xl border border-destructive-border bg-card px-5 py-6 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03),0_10px_28px_rgba(220,38,38,0.07)] ring-0 duration-200"
+      className="animate-in fade-in zoom-in-95 flex flex-col items-center gap-3 rounded-2xl border border-destructive-border bg-card px-5 py-6 text-center shadow-[0_1px_2px_rgba(0,0,0,0.35),0_14px_34px_rgba(255,92,103,0.12)] ring-0 duration-200"
       role="alert"
       aria-live="assertive"
       data-testid="game-over-screen"
@@ -35,21 +35,21 @@ export function ManifestationAlert({ manifestation, audioStatus }: Manifestation
       <div className="flex size-36 items-center justify-center" aria-hidden="true">
         <svg className="block size-full" viewBox="0 0 180 180">
           <defs>
-            <radialGradient id="manifestation-aura-light" cx="50%" cy="48%" r="50%">
-              <stop offset="0%" stopColor="#dc2626" stopOpacity="0.16" />
-              <stop offset="65%" stopColor="#dc2626" stopOpacity="0.04" />
-              <stop offset="100%" stopColor="#dc2626" stopOpacity="0" />
+            <radialGradient id="manifestation-aura-dark" cx="50%" cy="48%" r="50%">
+              <stop offset="0%" stopColor="#ff5c67" stopOpacity="0.28" />
+              <stop offset="65%" stopColor="#ff5c67" stopOpacity="0.07" />
+              <stop offset="100%" stopColor="#ff5c67" stopOpacity="0" />
             </radialGradient>
           </defs>
 
-          <circle cx="90" cy="90" r="82" fill="url(#manifestation-aura-light)" />
+          <circle cx="90" cy="90" r="82" fill="url(#manifestation-aura-dark)" />
           <circle
             cx="90"
             cy="90"
             r="68"
             fill="none"
-            stroke="#dc2626"
-            strokeOpacity="0.24"
+            stroke="#ff5c67"
+            strokeOpacity="0.32"
             strokeWidth="1.25"
             strokeDasharray="4 4"
           />
@@ -58,26 +58,26 @@ export function ManifestationAlert({ manifestation, audioStatus }: Manifestation
             cy="90"
             r="50"
             fill="none"
-            stroke="#dc2626"
-            strokeOpacity="0.34"
+            stroke="#ff5c67"
+            strokeOpacity="0.45"
             strokeWidth="1.25"
           />
 
-          {/* Abstract spectral silhouette (v0.1 White Theme interface manifestation) */}
+          {/* Abstract spectral silhouette (v0.1 Dark Theme interface manifestation) */}
           <path
             d="M90 38 C68 38 56 54 56 78 L56 124 C63 118 70 126 77 121 C83 116 86 126 90 122 C94 126 97 116 103 121 C110 126 117 118 124 124 L124 78 C124 54 112 38 90 38 Z"
-            fill="#fef2f2"
-            stroke="#dc2626"
+            fill="rgba(255, 92, 103, 0.14)"
+            stroke="#ff5c67"
             strokeWidth="2"
           />
-          <ellipse cx="79" cy="76" rx="4.5" ry="6" fill="#dc2626" />
-          <ellipse cx="101" cy="76" rx="4.5" ry="6" fill="#dc2626" />
+          <ellipse cx="79" cy="76" rx="4.5" ry="6" fill="#ff5c67" />
+          <ellipse cx="101" cy="76" rx="4.5" ry="6" fill="#ff5c67" />
         </svg>
       </div>
 
       <Badge
         variant="destructive"
-        className="gap-1.5 border border-destructive-border bg-destructive-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-destructive"
+        className="gap-1.5 border border-destructive-border bg-destructive-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-destructive dark:bg-destructive-soft"
       >
         <AlertTriangle className="size-3" aria-hidden="true" />
         MANIFESTAÇÃO DETECTADA

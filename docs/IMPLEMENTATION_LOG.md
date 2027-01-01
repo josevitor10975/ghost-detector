@@ -436,4 +436,41 @@ Introduzir o design system com Tailwind CSS v4 (`@tailwindcss/vite`), `shadcn/ui
 ### Deploy
 - NOT CHECKED (aguarda execução do workflow de CI no GitHub Actions e sincronização automática do Render após push).
 
+## 2027-01-01 — Ajuste visual para Dark Theme mantendo shadcn/ui
+
+### Objetivo
+Alternar o tema padrão da aplicação para Dark Theme minimalista preservando integralmente os componentes do `shadcn/ui` (`Button`, `Card`, `Badge`, `Separator`), Tailwind CSS v4, ícones `lucide-react`, radar SVG autoral e toda a lógica de simulação e áudio.
+
+### Implementado
+- Ativação do Dark Theme fixo (`<html class="dark">` em `index.html`, `color-scheme: dark` e tokens semânticos escuros em `:root, .dark` em `src/styles/globals.css`), com fundo obsidiana, cards escuros com bordas sutis, texto claro de alto contraste, verde (`--signal`) para sinais/atividade e vermelho (`--destructive`) para proximidade crítica e Game Over.
+- Atualização dos gradientes e traços do radar SVG (`RadarDisplay.tsx`, `RadarDisplay.css`) e da silhueta espectral de Game Over (`ManifestationAlert.tsx`) para leitura em vidro escuro.
+- Refinamento dos utilitários `dark:` nos badges de status, controle de áudio e botão de encerramento em `App.tsx` e `ManifestationAlert.tsx`.
+- Atualização de `theme-color` (`#090b0a`) e favicon SVG inline em `index.html`.
+
+### Arquivos modificados
+- `index.html`
+- `src/styles/globals.css`
+- `src/app/App.tsx`
+- `src/features/radar/RadarDisplay.tsx`
+- `src/features/radar/RadarDisplay.css`
+- `src/features/radar/ManifestationAlert.tsx`
+- `README.md`
+- `docs/PROJECT_STRUCTURE.md`
+- `docs/IMPLEMENTATION_LOG.md`
+
+### Validação
+- Format: PASS (`npm run format:check`)
+- Lint: PASS (`npm run lint` — 0 erros, 0 warnings)
+- Testes: PASS (`npm test` — 3 arquivos, 28 testes aprovados em 2.77s)
+- Build: PASS (`npm run build` — `tsc --noEmit` + `vite build`, 2402 módulos em 4.90s)
+- Verificação visual mobile (`390×844`) e desktop (`1280×800`): PASS (Dark Theme ativo com alto contraste, radar animado com 2–3 sinais visíveis, controle de áudio funcional, 0 erros de console e ausência de overflow horizontal)
+
+### Commit
+- SHA: registrado no histórico da branch `main` no commit desta entrega.
+- Mensagem: `feat: switch shadcn ui interface to dark theme`
+
+### Deploy
+- NOT CHECKED (sincronização automática do Render condicionada ao CI no GitHub Actions após push).
+
+
 

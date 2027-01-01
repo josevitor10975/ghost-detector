@@ -96,8 +96,9 @@ export function App({ investigationOptions }: AppProps = {}) {
               variant={isGameOver ? 'destructive' : isActive ? 'outline' : 'secondary'}
               className={cn(
                 'h-6 gap-1.5 rounded-full px-2.5 font-mono text-[11px] font-semibold tracking-[0.06em] uppercase',
-                isActive && 'border-signal-border bg-signal-soft text-signal',
-                isGameOver && 'border-destructive-border bg-destructive-soft text-destructive',
+                isActive && 'border-signal-border bg-signal-soft text-signal dark:bg-signal-soft',
+                isGameOver &&
+                  'border-destructive-border bg-destructive-soft text-destructive dark:bg-destructive-soft',
               )}
               data-testid="investigation-status"
             >
@@ -118,8 +119,8 @@ export function App({ investigationOptions }: AppProps = {}) {
               className={cn(
                 'h-7 gap-1.5 rounded-lg border px-2.5 font-mono text-[11px] font-medium',
                 isAudioOn
-                  ? 'border-border bg-card text-foreground hover:bg-secondary'
-                  : 'border-transparent bg-secondary/70 text-muted-foreground hover:bg-secondary',
+                  ? 'border-border bg-card text-foreground hover:bg-secondary dark:hover:bg-secondary'
+                  : 'border-transparent bg-secondary/70 text-muted-foreground hover:bg-secondary dark:hover:bg-secondary',
               )}
               onClick={toggleAudio}
               disabled={!audioSupported}
@@ -157,7 +158,7 @@ export function App({ investigationOptions }: AppProps = {}) {
           )}
 
           <Card
-            className="flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ring-0"
+            className="flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.3)] ring-0"
             aria-label="Leituras do detector"
           >
             <div className="grid grid-cols-3 divide-x divide-border">
@@ -237,7 +238,7 @@ export function App({ investigationOptions }: AppProps = {}) {
                 type="button"
                 variant="outline"
                 size="lg"
-                className="h-12 w-full gap-2 rounded-xl border-destructive-border bg-card text-sm font-semibold text-destructive shadow-xs hover:bg-destructive-soft hover:text-destructive"
+                className="h-12 w-full gap-2 rounded-xl border-destructive-border bg-card text-sm font-semibold text-destructive shadow-xs hover:bg-destructive-soft hover:text-destructive dark:border-destructive-border dark:bg-card dark:hover:bg-destructive-soft"
                 onClick={stop}
               >
                 <Square className="size-4" aria-hidden="true" />
