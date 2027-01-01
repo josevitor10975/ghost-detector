@@ -4,7 +4,7 @@
 
 Este documento registra a revisão da documentação e das decisões técnicas antes da implementação da primeira versão funcional (v0.1).
 
-A revisão verifica consistência, identifica riscos e separa decisões já aprovadas de pontos que ainda precisam de validação. Não autoriza expansão do escopo por conta própria.
+A revisão verifica consistência, identifica riscos e registra decisões aprovadas para a v0.1. Não autoriza expansão do escopo por conta própria.
 
 **Estado desta revisão:** revisão documental e arquitetural concluída; decisões mínimas da v0.1 consolidadas. A implementação inicial está liberada dentro do escopo definido.
 
