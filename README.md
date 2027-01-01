@@ -13,23 +13,24 @@
 - **Plataforma-alvo:** navegadores Android e Progressive Web App (PWA)
 - **Repositório:** https://github.com/josevitor10975/ghost-detector
 
-**Documentação técnica:** [Especificação do MVP](docs/MVP_SPECIFICATION.md) · [Estrutura do projeto e pipeline de entidades](docs/PROJECT_STRUCTURE.md)
+**Documentação:** [Especificação do MVP](docs/MVP_SPECIFICATION.md) · [Estrutura do projeto e pipeline de entidades](docs/PROJECT_STRUCTURE.md) · [Doc Review e Tech Review](docs/REVIEW.md) · [Implementation Log](docs/IMPLEMENTATION_LOG.md)
 
 ## Visão do produto
 
 O mundo real será o cenário de exploração. Entidades fictícias serão distribuídas proceduralmente em posições geográficas aproximadas ao redor do jogador.
 
-O ciclo principal de jogo:
+O ciclo principal da v0.1:
 
-1. O jogador inicia uma exploração e concede permissão de localização.
-2. O aplicativo acompanha sua posição aproximada.
-3. O sistema gera entidades fictícias em pontos geográficos próximos.
-4. O radar indica a direção e a distância aproximadas das entidades.
-5. Os sinais visuais e sonoros mudam conforme o jogador se aproxima.
-6. O jogador abre a câmera para visualizar uma aparição simulada sobre a imagem ao vivo.
-7. O encontro é registrado e a entidade pode ser adicionada à coleção.
+1. O jogador inicia uma investigação e, quando necessário, concede permissão de localização.
+2. O aplicativo inicia a simulação de entidades virtuais próximas.
+3. O radar apresenta sinais e indicadores de direção/distância simuladas.
+4. A intensidade do detector muda conforme a proximidade virtual.
+5. Entidades podem permanecer detectáveis, apresentar sinais instáveis, mudar sua posição simulada ou desaparecer.
+6. Uma manifestação pode ocorrer na interface do jogo e, sob condições definidas, encerrar a investigação com um evento de susto.
 
-A primeira versão será **single-player e local-first**. Não haverá contas, multiplayer, banco de dados remoto ou sincronização em nuvem no MVP.
+A câmera e as aparições em PNG sobre o vídeo ao vivo estão planejadas para a **v0.2**, não são requisitos da v0.1. A primeira versão prioriza radar e investigação sem depender da câmera.
+
+A experiência inicial é single-player. Persistência e registros devem ser implementados somente para os dados de progresso cuja necessidade esteja definida; a coleção de entidades não é o objetivo central do MVP.
 
 ## Stack tecnológica proposta
 
@@ -71,13 +72,14 @@ A aplicação será organizada em módulos com responsabilidades bem definidas.
 
 ### Camera Engine
 
+Planejado para a **v0.2**. Não faz parte do escopo funcional obrigatório da v0.1.
+
 - Solicitar acesso à câmera somente quando o recurso for ativado.
 - Priorizar a câmera traseira em dispositivos móveis.
-- Exibir o vídeo ao vivo.
-- Renderizar aparições fictícias sobre o vídeo.
-- Aplicar efeitos opcionais de visão noturna, ruído e interferência.
+- Exibir o vídeo ao vivo e renderizar aparições fictícias sobre ele.
+- Aplicar efeitos visuais opcionais, respeitando o desempenho do dispositivo.
 
-**Escopo inicial de AR:** sobreposição visual 2D sobre o vídeo da câmera. Rastreamento espacial avançado e frameworks nativos de realidade aumentada ficam fora do MVP.
+**Escopo inicial de AR:** sobreposição visual 2D sobre o vídeo da câmera. Rastreamento espacial avançado e frameworks nativos de realidade aumentada ficam fora do escopo planejado.
 
 ### Geolocation Engine
 
@@ -104,9 +106,9 @@ A aplicação será organizada em módulos com responsabilidades bem definidas.
 - Utilizar orientação do dispositivo quando disponível e autorizada.
 - Oferecer alternativa quando os sensores não forem suportados ou confiáveis.
 
-### Entity e Collection System
+### Entity System
 
-Cada entidade deverá possuir:
+Cada definição estática de entidade deverá possuir:
 
 - Identificador único.
 - Nome e tipo.
@@ -124,7 +126,7 @@ Categorias iniciais de raridade:
 - Epic
 - Legendary
 
-O jogador poderá registrar encontros e consultar as entidades descobertas em sua coleção.
+A v0.1 utiliza as entidades como elementos da investigação e do radar. Um sistema de coleção não é requisito central da primeira versão.
 
 ### Persistence Layer
 
