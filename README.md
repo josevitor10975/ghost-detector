@@ -66,7 +66,9 @@ JavaScript também poderá ser utilizado em arquivos de configuração e ferrame
 
 A stack acima é a referência aprovada para a v0.1. Não adicionar bibliotecas de mapas, câmera, AR ou serviços externos sem necessidade funcional e aprovação.
 
-## Arquitetura da aplicação\n\nA arquitetura deve ser proporcional ao tamanho do jogo: poucos módulos claros, sem sistemas genéricos ou infraestrutura desnecessária. A simulação pode ser testada sem interface e sem GPS real.
+## Arquitetura da aplicação
+
+A arquitetura deve ser proporcional ao tamanho do jogo: poucos módulos claros, sem sistemas genéricos ou infraestrutura desnecessária. A simulação pode ser testada sem interface e sem GPS real.
 
 A aplicação será organizada em poucos módulos com responsabilidades claras. Evitar abstrações prematuras e estruturas vazias.
 
@@ -192,7 +194,13 @@ Seções principais propostas:
 
 ### Fora do escopo inicial
 
-- Câmera e aparições sobre vídeo ao vivo (planejadas para v0.2).\n- Coleção de entidades, raridades e progressão extensa.\n- Mapas geográficos e navegação.\n- Câmera e aparições sobre vídeo ao vivo (planejadas para v0.2).\n- Coleção de entidades, raridades e progressão extensa.\n- Mapas geográficos e navegação.\n- Multiplayer e encontros compartilhados.
+- Câmera e aparições sobre vídeo ao vivo (planejadas para v0.2).
+- Coleção de entidades, raridades e progressão extensa.
+- Mapas geográficos e navegação.
+- Câmera e aparições sobre vídeo ao vivo (planejadas para v0.2).
+- Coleção de entidades, raridades e progressão extensa.
+- Mapas geográficos e navegação.
+- Multiplayer e encontros compartilhados.
 - Contas e autenticação.
 - Banco de dados remoto ou backend da aplicação.
 - Sincronização em nuvem.
