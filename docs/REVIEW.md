@@ -144,3 +144,55 @@ A v0.1 está liberada dentro do escopo documentado. Cada entrega relevante deve 
 - **Evidence:** commit, comandos executados e resultados verificáveis de lint, testes, build e deploy.
 
 Mudanças de escopo, stack, permissões, persistência ou infraestrutura exigem aprovação do responsável pelo projeto antes da implementação.
+
+## 6. Doc Review e Tech Review — Etapa 2 (01/01/2027)
+
+**Entrega analisada:** manifestação condicional, Game Over e áudio opcional.  
+**Commit:** [1a26b12](https://github.com/josevitor10975/ghost-detector/commit/1a26b128c3a4fd21f543fa90a9fce2c75a74f7a3)
+
+### 6.1 Doc Review
+
+**Resultado: aprovado com atualização de status operacional.**
+
+- README atualiza corretamente a etapa concluída, próxima etapa e stack implementada.
+- Implementation Log descreve funcionalidades, arquivos, decisões e validações da entrega.
+- A especificação do MVP permanece alinhada ao comportamento implementado: manifestação condicional, áudio opcional e Game Over.
+- O registro original de implementação ainda dizia que o deploy dependia da aprovação inicial do Blueprint. Essa informação foi superada: o serviço já existe e a entrega deste commit está LIVE no Render. O Implementation Log foi corrigido nesta revisão.
+
+### 6.2 Tech Review
+
+**Resultado: aprovado.**
+
+Pontos verificados no código:
+
+- A regra probabilística está integrada a `tickSimulation()`; uma tentativa é registrada por entrada na zona crítica e só é liberada novamente quando a entidade sai da zona.
+- A manifestação bem-sucedida emite `entity_manifested`, registra distância/setor/horário e encerra a investigação.
+- O estado final impede ticks e eventos de manifestação duplicados após Game Over.
+- O estado `endReason` diferencia encerramento manual de manifestação.
+- O hook interrompe o intervalo quando a investigação deixa de estar ativa e evita tocar o mesmo evento mais de uma vez.
+- O Game Over possui feedback visual independente de áudio, informação acessível e ação para reiniciar sem recarregar a página.
+- O áudio usa Web Audio API nativa, sem dependências externas, e trata ausência de suporte e bloqueio de reprodução.
+- Não foram introduzidas dependências adicionais nem serviços externos.
+- Os testes cobrem sucesso/falha probabilística, uma tentativa por aproximação, saída e reentrada na zona, encerramento, duplicidade, reinício e falhas de áudio.
+
+### 6.3 Evidências
+
+- GitHub Actions run #4: [CI concluído com sucesso](https://github.com/josevitor10975/ghost-detector/actions/runs/53075082243).
+- Job Quality checks: checkout, setup Node, instalação, ESLint, testes e build concluídos com sucesso.
+- O Implementation Log reporta 28 testes aprovados, lint sem erros/avisos e build de produção aprovado. O resultado do workflow foi verificado no GitHub; os comandos não foram repetidos localmente pelo revisor.
+- Render deploy: [commit 1a26b12 em produção](https://dashboard.render.com/static/srv-dcrgfnqjnfac738l1790), status `live`, trigger `new_commit`.
+- URL pública: https://ghost-detector-l4fs.onrender.com
+- A verificação visual mobile reportada no Implementation Log é evidência do agente codificador; não foi reproduzida independentemente nesta revisão.
+
+### 6.4 Ressalvas e pendências
+
+- `criticalAttempted` está declarado como opcional em `SimulatedEntity`, embora o fluxo atual inicialize e mantenha esse estado explicitamente. Torná-lo obrigatório (`boolean`) seria uma pequena melhoria de contrato de tipos, não um bloqueio desta entrega.
+- A cobertura E2E com Playwright continua pendente para uma etapa posterior.
+- Geolocation, persistência local e PWA continuam fora desta entrega e permanecem como próximas etapas do roadmap.
+
+### 6.5 Decisão e próxima etapa
+
+A Etapa 2 está aprovada e concluída. Não há bloqueadores técnicos identificados nesta revisão.
+
+A próxima etapa do roadmap é a integração da Geolocation API, com permissão explícita, tratamento de precisão/indisponibilidade e fallback simulado. A simulação deve continuar independente da API do navegador; localização real não pode ser requisito para iniciar ou concluir uma investigação.
+

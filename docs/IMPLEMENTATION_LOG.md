@@ -335,7 +335,7 @@ Integrar `evaluateManifestationCondition()` ao ciclo da simulação com no máxi
 
 ### Limitações e pendências
 - Operação continua em modo simulado; Geolocation API (com fallback simulado), persistência local com Dexie.js/IndexedDB + backup JSON, PWA (`vite-plugin-pwa`) e testes E2E permanecem para as próximas etapas da v0.1.
-- O deploy público no Render continua condicionado à aprovação do plano inicial do Blueprint e à execução do CI no GitHub Actions após o push deste commit.
+- O deploy público no Render foi confirmado como concluído após a aprovação do Blueprint e os checks de CI.
 
 ### Documentação
 - `README.md` (status da etapa e tabela de stack atualizados)
@@ -346,5 +346,8 @@ Integrar `evaluateManifestationCondition()` ao ciclo da simulação com no máxi
 - Mensagem: `feat: implement entity manifestation and game over`
 
 ### Deploy
-- NOT CHECKED (CI no GitHub Actions será disparado após o push; publicação no Render depende da aprovação do Blueprint).
+- LIVE — deploy `dep-dcrgr0rncjis73bnknr0` concluído em 2027-01-01 às 02:21:03 UTC, commit `1a26b128c3a4fd21f543fa90a9fce2c75a74f7a3`.
+- Serviço: `srv-dcrgfnqjnfac738l1790`.
+- URL: https://ghost-detector-l4fs.onrender.com
+- Trigger: `new_commit`.
 
