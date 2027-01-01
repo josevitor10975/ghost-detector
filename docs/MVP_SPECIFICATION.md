@@ -1,0 +1,121 @@
+# Ghost Detector — MVP Specification
+
+## 1. Objetivo do produto
+
+Ghost Detector é uma experiência mobile-first de investigação paranormal fictícia, baseada em exploração geográfica e suspense. O jogador assume o papel de um **investigador paranormal** que utiliza um detector simulado para perceber e investigar entidades virtuais próximas.
+
+O aplicativo é uma experiência de entretenimento. As entidades, os sinais, as distâncias de interação e os eventos são simulados; o produto não detecta atividade paranormal real.
+
+## 2. Identidade e princípios da experiência
+
+- O jogador é um investigador paranormal, não um caçador que captura ou combate fantasmas.
+- A atividade central é detectar sinais, investigar a origem aparente e observar manifestações.
+- Não existe mecânica de captura, combate ou derrota de entidades.
+- O suspense deve vir principalmente da **imprevisibilidade dos comportamentos** e da **proximidade percebida** das entidades.
+- O detector não deve revelar todas as informações de uma entidade de imediato. A incerteza sobre o que foi detectado faz parte da experiência.
+- O jogo não deve depender de sustos constantes: desaparecimentos, sinais instáveis e aproximações podem criar variedade sem encerrar toda investigação.
+
+## 3. Ciclo principal de investigação
+
+### 3.1 Detecção
+
+O aplicativo apresenta sinais de entidades virtuais nas proximidades do jogador. Uma situação ilustrativa pode mostrar dois fantasmas detectados a poucos metros, mas a quantidade e a distância devem ser determinadas pelo sistema de simulação.
+
+O detector deve comunicar a presença de um sinal sem necessariamente revelar a identidade ou o comportamento da entidade.
+
+### 3.2 Aproximação e intensidade do sinal
+
+O jogador pode caminhar em direção à origem aparente do sinal para investigar. À medida que a distância simulada diminui, a intensidade do detector aumenta.
+
+A interface deve tornar perceptível a relação entre proximidade e intensidade, por exemplo, por meio de níveis de sinal, animações, indicadores visuais ou efeitos sonoros.
+
+A aproximação não deve ser tratada como uma obrigação. O jogador pode interromper a investigação a qualquer momento.
+
+### 3.3 Comportamento imprevisível das entidades
+
+As entidades podem apresentar comportamentos diferentes durante uma investigação. Entre os comportamentos previstos estão:
+
+- Permanecer detectáveis por algum tempo.
+- Apresentar sinais intermitentes ou instáveis.
+- Alterar sua posição simulada.
+- Aproximar-se do jogador dentro das regras virtuais do jogo.
+- Desaparecer do radar antes que o jogador consiga observá-las de perto.
+
+Esses comportamentos são elementos de suspense e variedade. Não representam atividade paranormal real.
+
+### 3.4 Manifestação e evento de susto
+
+Uma entidade pode entrar em uma distância crítica **simulada** e provocar um evento de susto:
+
+1. A entidade aparece repentinamente na tela.
+2. O aplicativo reproduz um efeito sonoro curto, como um “buuuh”.
+3. A interface apresenta a mensagem **GAME OVER**.
+4. A investigação atual é encerrada.
+
+O evento deve acontecer somente quando as condições definidas pela simulação forem satisfeitas, incluindo a proximidade crítica e a manifestação da entidade. Nem toda aproximação precisa provocar esse resultado.
+
+O Game Over é uma consequência narrativa e lúdica. Não representa dano físico, ataque real ou ameaça ao jogador.
+
+## 4. O que não faz parte do MVP
+
+- Capturar, aprisionar ou colecionar fantasmas como objetivo central.
+- Combater, ferir ou derrotar entidades.
+- Mecânicas de fuga ou perseguição física.
+- Afirmar que o aplicativo detecta fantasmas ou fenômenos sobrenaturais reais.
+- Incentivar o jogador a correr, entrar em propriedades privadas ou acessar áreas restritas.
+- Orientar o jogador a atravessar ruas ou se deslocar para locais perigosos para alcançar um sinal.
+
+## 5. Segurança durante a exploração
+
+A exploração geográfica deve ser secundária à segurança do jogador.
+
+- O aplicativo não deve instruir nem incentivar travessias de ruas, corrida ou deslocamentos apressados.
+- Não deve direcionar o jogador a propriedades privadas, áreas restritas, terrenos abandonados ou locais perigosos.
+- O jogador deve poder interromper ou ignorar uma investigação sem penalidade.
+- A interface deve evitar exigir que o jogador olhe continuamente para a tela enquanto caminha.
+- Alertas e instruções devem recomendar que o jogador pare em um local seguro antes de consultar o mapa ou interagir com o detector.
+- A distância crítica e os movimentos das entidades são regras virtuais; não devem ser usados para incentivar aproximação física arriscada.
+- O aplicativo não deve prometer que consegue determinar se uma coordenada corresponde a um espaço público e seguro. O jogador deve respeitar sinalização, acesso permitido e condições reais do ambiente.
+
+## 6. Princípios de interface e feedback
+
+- O detector deve ser o principal instrumento de investigação.
+- A intensidade do sinal deve ser compreensível e apresentar mudanças perceptíveis.
+- A interface deve preservar a incerteza sobre a entidade até que o jogo decida revelar mais informações.
+- Desaparecimentos e sinais intermitentes devem ser comunicados sem confundir o jogador com falhas técnicas.
+- O evento de susto deve combinar manifestação visual, efeito sonoro e mensagem Game Over.
+- Deve existir uma forma clara de encerrar uma investigação e iniciar outra, sem apagar automaticamente dados persistentes do jogador.
+
+## 7. Critérios funcionais iniciais
+
+A implementação do MVP deverá permitir verificar que:
+
+1. O aplicativo consegue apresentar entidades virtuais próximas usando a localização do dispositivo, quando autorizada e disponível.
+2. O detector apresenta sinais e altera sua intensidade de acordo com a distância simulada.
+3. Entidades podem desaparecer ou mudar de comportamento durante a investigação.
+4. Uma entidade pode provocar o evento de susto quando as condições de proximidade crítica e manifestação forem atendidas.
+5. O evento de susto apresenta a entidade na tela, reproduz o efeito sonoro e exibe Game Over.
+6. O Game Over encerra a investigação atual, sem apagar automaticamente o progresso persistente.
+7. O jogador pode ignorar ou interromper uma investigação.
+8. A interface não orienta o jogador a atravessar ruas, correr ou entrar em locais privados ou perigosos.
+9. Se localização, câmera, áudio ou sensores não estiverem disponíveis ou forem negados, o aplicativo informa a limitação e mantém uma experiência degradada utilizável sempre que possível.
+
+## 8. Decisões ainda abertas
+
+Este documento registra as decisões funcionais tomadas até agora. Os detalhes abaixo poderão ser definidos durante o refinamento do MVP, sem alterar os princípios das seções anteriores:
+
+- Quantidade máxima de entidades simultâneas.
+- Raios de detecção e distância crítica de manifestação.
+- Frequência, duração e probabilidade dos comportamentos.
+- Como a posição virtual das entidades é gerada e atualizada.
+- Se a manifestação visual usará câmera/realidade aumentada ou uma tela própria.
+- Conteúdo e formato do registro de investigações concluídas ou interrompidas.
+- Regras de reinício após Game Over.
+
+O agente codificador não deve inventar decisões de produto que alterem a identidade ou o escopo descritos aqui. Quando uma decisão em aberto for necessária para implementar uma funcionalidade, deverá propor uma opção simples, documentar a suposição e solicitar validação antes de ampliar o escopo.
+
+## 9. Relação com a documentação geral
+
+- [README.md](../README.md): visão geral, stack, arquitetura, privacidade e infraestrutura.
+- Este documento: mecânicas e critérios funcionais do MVP.
+- [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md): processo de desenvolvimento, CI e publicação, quando esse documento estiver disponível.
