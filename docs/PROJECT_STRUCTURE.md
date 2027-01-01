@@ -52,7 +52,9 @@ ghost-detector/
 │
 ├── docs/
 │   ├── MVP_SPECIFICATION.md
-│   └── PROJECT_STRUCTURE.md
+│   ├── PROJECT_STRUCTURE.md
+│   ├── REVIEW.md
+│   └── IMPLEMENTATION_LOG.md
 │
 ├── index.html
 ├── package.json
@@ -219,5 +221,7 @@ Não utilizar links temporários de geração de imagem como referência permane
 
 - [README.md](../README.md): visão geral, stack, arquitetura e infraestrutura.
 - [MVP_SPECIFICATION.md](MVP_SPECIFICATION.md): identidade, mecânicas e critérios funcionais.
+- [REVIEW.md](REVIEW.md): Doc Review, Tech Review e gate de implementação.
+- [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md): registro factual das entregas, validações e commits do Gemini.
 - Este documento: estrutura de diretórios, catálogo e pipeline de criação de recursos visuais.
 - [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md): processo de desenvolvimento e entrega, quando estiver disponível.
