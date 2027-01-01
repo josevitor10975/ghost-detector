@@ -1,0 +1,223 @@
+# Ghost Detector — Estrutura do Projeto e Pipeline de Entidades
+
+## 1. Objetivo
+
+Este documento define a organização inicial de diretórios e arquivos do Ghost Detector e o processo de criação, integração e manutenção dos recursos visuais das entidades.
+
+A estrutura deve ser simples para a primeira versão, mas permitir a evolução do radar para manifestações visuais na câmera sem acoplar os arquivos de imagem à lógica de simulação.
+
+A organização abaixo é uma proposta de referência para a implementação. O agente codificador deve respeitá-la e justificar qualquer alteração estrutural relevante.
+
+## 2. Estrutura de diretórios proposta
+
+```text
+ghost-detector/
+├── public/
+│   ├── assets/
+│   │   ├── entities/
+│   │   │   └── <entity-id>/
+│   │   │       ├── portrait.png
+│   │   │       └── thumbnail.webp
+│   │   ├── audio/
+│   │   └── images/
+│   ├── icons/
+│   └── manifest.webmanifest
+│
+├── src/
+│   ├── app/
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   ├── components/
+│   │   └── ui/
+│   ├── features/
+│   │   ├── entities/
+│   │   │   ├── domain/
+│   │   │   ├── simulation/
+│   │   │   └── presentation/
+│   │   ├── radar/
+│   │   ├── exploration/
+│   │   └── camera/              # evolução prevista para v0.2
+│   ├── data/
+│   │   └── entities/
+│   │       └── catalog.ts
+│   ├── hooks/
+│   ├── lib/
+│   ├── styles/
+│   └── types/
+│
+├── tests/
+│   ├── unit/
+│   ├── components/
+│   └── e2e/
+│
+├── docs/
+│   ├── MVP_SPECIFICATION.md
+│   └── PROJECT_STRUCTURE.md
+│
+├── index.html
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+├── vite.config.ts
+├── eslint.config.js
+└── README.md
+```
+
+A estrutura é evolutiva. Diretórios de recursos ainda não implementados podem ser criados quando houver necessidade real; não é necessário produzir módulos vazios apenas para preencher a árvore.
+
+### 2.1 Responsabilidades dos diretórios
+
+| Caminho | Responsabilidade |
+|---|---|
+| `public/assets/entities/` | Imagens finais das entidades, organizadas por identificador. |
+| `public/assets/audio/` | Efeitos sonoros utilizados na experiência. |
+| `public/assets/images/` | Imagens gerais da interface que não pertencem a uma entidade específica. |
+| `src/features/entities/domain/` | Tipos, contratos e regras centrais das entidades. |
+| `src/features/entities/simulation/` | Estados, eventos e comportamentos simulados das entidades. |
+| `src/features/entities/presentation/` | Adaptação dos dados das entidades para componentes visuais. |
+| `src/features/radar/` | Radar, indicadores de direção, distância e intensidade. |
+| `src/features/exploration/` | Fluxo de início, acompanhamento e encerramento de investigações. |
+| `src/features/camera/` | Integração com câmera e composição de aparições, prevista para v0.2. |
+| `src/data/entities/` | Catálogo estático e metadados das entidades disponíveis no jogo. |
+| `src/components/ui/` | Componentes de interface reutilizáveis e sem regras específicas de gameplay. |
+| `src/lib/` | Utilitários técnicos compartilhados. |
+| `src/types/` | Tipos compartilhados que não pertençam a uma feature específica. |
+| `tests/` | Testes unitários, de componentes e de ponta a ponta. |
+| `docs/` | Especificações e decisões técnicas do projeto. |
+
+A lógica de simulação não deve importar componentes React, arquivos de imagem ou APIs de apresentação. A interface recebe o estado da entidade e decide como representá-lo.
+
+## 3. Organização dos recursos visuais das entidades
+
+Cada entidade terá um identificador estável, utilizado tanto no catálogo quanto no nome de sua pasta.
+
+Exemplo:
+
+```text
+public/assets/entities/
+└── female-apparition/
+    ├── portrait.png
+    └── thumbnail.webp
+```
+
+Convenções:
+
+- O identificador deve ser único, estável, em letras minúsculas e com palavras separadas por hífen.
+- `portrait.png` será a arte principal da entidade, destinada a manifestações visuais e sobreposição na câmera.
+- `thumbnail.webp` será uma versão reduzida e otimizada, caso a interface precise de miniaturas.
+- Arquivos opcionais só devem ser adicionados quando existir um uso definido.
+- Não utilizar nomes genéricos como `image1.png`, `ghost-final-new.png` ou nomes dependentes da ordem de criação.
+- O caminho do recurso deve ser registrado no catálogo; componentes não devem montar caminhos arbitrários a partir de nomes exibidos ao jogador.
+
+## 4. Catálogo e metadados
+
+Os dados da entidade devem ficar separados de sua arte. O catálogo em TypeScript será a fonte de referência para os atributos estáticos.
+
+Exemplo ilustrativo:
+
+```ts
+export interface EntityDefinition {
+  id: string;
+  name: string;
+  category: string;
+  rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";
+  description: string;
+  assets: {
+    portrait: string;
+    thumbnail?: string;
+  };
+}
+
+export const entities: EntityDefinition[] = [
+  {
+    id: "female-apparition",
+    name: "A Aparição",
+    category: "apparition",
+    rarity: "rare",
+    description: "Uma presença feminina de origem desconhecida.",
+    assets: {
+      portrait: "/assets/entities/female-apparition/portrait.png",
+      thumbnail: "/assets/entities/female-apparition/thumbnail.webp",
+    },
+  },
+];
+```
+
+O exemplo define apenas o formato de referência. Nomes, categorias, raridades e descrições definitivos devem ser aprovados como conteúdo do jogo, e não inventados durante uma alteração técnica sem validação.
+
+Dados dinâmicos — como posição simulada, distância, intensidade, estado atual e comportamento — pertencem ao sistema de simulação, não ao catálogo estático.
+
+## 5. Responsabilidade do Gemini na criação das entidades
+
+O Gemini será o agente responsável por gerar as artes das entidades utilizando geração de imagens e integrar os arquivos resultantes ao repositório.
+
+Para cada nova entidade solicitada, deverá:
+
+1. Consultar a especificação do MVP e as definições visuais já existentes.
+2. Verificar o catálogo e a pasta de recursos para evitar identificadores duplicados.
+3. Produzir uma imagem original coerente com a direção artística do Ghost Detector.
+4. Salvar o arquivo gerado no caminho definido para aquela entidade, respeitando o identificador aprovado.
+5. Verificar se o arquivo está no formato e nas dimensões esperadas e se pode ser utilizado no dispositivo móvel.
+6. Otimizar o recurso quando necessário, preservando a qualidade visual.
+7. Atualizar o catálogo com os metadados e o caminho correto do recurso.
+8. Verificar referências quebradas e executar os testes e o build disponíveis.
+9. Atualizar a documentação caso a criação introduza uma convenção ou decisão nova.
+10. Revisar os arquivos alterados e preparar um commit descritivo.
+
+O Gemini não deve substituir uma arte existente, alterar a identidade de uma entidade ou criar várias entidades adicionais sem solicitação explícita.
+
+### 5.1 Diretrizes visuais para imagens de entidades
+
+Para imagens destinadas à sobreposição na câmera (v0.2):
+
+- Formato preferencial: PNG.
+- Fundo transparente, com canal alpha real.
+- Composição vertical, preferencialmente proporção 9:16.
+- A entidade deve estar inteiramente dentro dos limites da imagem, sem cortes acidentais.
+- Silhueta e detalhes importantes devem permanecer legíveis em telas pequenas.
+- Não incluir textos, nomes, molduras, interface, marca d'água ou elementos de HUD na arte.
+- Evitar cenários opacos incorporados à imagem, pois o recurso será sobreposto ao vídeo da câmera.
+- Manter coerência de iluminação, contraste, proporções e linguagem visual entre entidades do mesmo universo.
+- Não adicionar efeitos de movimento ou animação dentro da imagem estática; esses efeitos pertencem à apresentação no aplicativo.
+
+Essas diretrizes não obrigam a câmera a fazer parte da v0.1. As artes podem ser produzidas antecipadamente, mas sua integração no gameplay deve respeitar o roadmap.
+
+## 6. Fluxo de criação e integração
+
+O fluxo esperado é:
+
+1. **Solicitação:** o responsável pelo projeto define a entidade ou aprova a proposta de criação.
+2. **Geração:** Gemini produz a arte conforme as diretrizes visuais.
+3. **Organização:** Gemini salva o arquivo na pasta correspondente em `public/assets/entities/<entity-id>/`.
+4. **Cadastro:** Gemini adiciona ou atualiza a definição estática no catálogo.
+5. **Integração:** a camada de apresentação utiliza a referência do catálogo quando a versão do jogo oferecer a representação visual correspondente.
+6. **Validação:** Gemini verifica formato, transparência, dimensões, tamanho do arquivo, referência e build.
+7. **Versionamento:** as alterações são registradas no GitHub por meio de commit descritivo na branch principal `main`.
+
+Não utilizar links temporários de geração de imagem como referência permanente no jogo. Os arquivos finais devem estar versionados no próprio repositório.
+
+## 7. Limites e critérios de qualidade
+
+- Não armazenar imagens em Base64 dentro do código TypeScript.
+- Não carregar imagens de URLs externas instáveis ou temporárias.
+- Não misturar arquivos de arte com módulos de lógica de simulação.
+- Não importar imagens de uma entidade diretamente em vários componentes com caminhos duplicados; utilizar o catálogo como referência.
+- Não adicionar bibliotecas de geração de imagens ou processamento pesado ao runtime do aplicativo para executar uma tarefa que pode ser concluída durante a produção do recurso.
+- Considerar o tamanho total dos recursos, pois o projeto é mobile-first e será distribuído como PWA.
+- Confirmar que os recursos utilizados possuem origem autorizada e podem ser versionados no repositório.
+- Não incluir dados pessoais, fotografias de terceiros ou conteúdo visual não autorizado.
+
+## 8. Evolução por versão
+
+| Versão | Uso dos recursos visuais |
+|---|---|
+| v0.1 | O radar representa entidades por indicadores. Imagens podem existir no repositório, mas não são requisito para o ciclo principal. |
+| v0.2 | PNGs transparentes passam a ser utilizados nas manifestações sobre a imagem da câmera. |
+| v0.3 | A apresentação pode receber variações e comportamentos visuais mais imprevisíveis, mantendo as regras de simulação separadas dos componentes visuais. |
+
+## 9. Relação com outros documentos
+
+- [README.md](../README.md): visão geral, stack, arquitetura e infraestrutura.
+- [MVP_SPECIFICATION.md](MVP_SPECIFICATION.md): identidade, mecânicas e critérios funcionais.
+- Este documento: estrutura de diretórios, catálogo e pipeline de criação de recursos visuais.
+- [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md): processo de desenvolvimento e entrega, quando estiver disponível.
