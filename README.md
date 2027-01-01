@@ -13,6 +13,8 @@
 - **Plataforma-alvo:** navegadores Android e Progressive Web App (PWA)
 - **Repositório:** https://github.com/josevitor10975/ghost-detector
 
+**Documentação técnica:** [Especificação do MVP](docs/MVP_SPECIFICATION.md) · [Estrutura do projeto e pipeline de entidades](docs/PROJECT_STRUCTURE.md)
+
 ## Visão do produto
 
 O mundo real será o cenário de exploração. Entidades fictícias serão distribuídas proceduralmente em posições geográficas aproximadas ao redor do jogador.
