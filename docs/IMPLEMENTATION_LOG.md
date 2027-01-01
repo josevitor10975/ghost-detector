@@ -197,7 +197,7 @@ Implementar o scaffold da aplicação com React, TypeScript e Vite, construir a 
 - `docs/IMPLEMENTATION_LOG.md` (esta entrada)
 
 ### Commit
-- SHA: pendente de registro após criação do commit nesta entrega.
+- SHA: `782c4aece4b9ce71dc686185c2c71a370868ab14`
 - Mensagem: `feat: scaffold v0.1 app with mobile-first UI and simulated radar`
 
 ### Deploy
@@ -242,7 +242,7 @@ Registrar o Doc Review e Tech Review independentes da primeira entrega e corrigi
   - README: `a8ad3654509ea48a4cae8afeaca32b3b6c55b544`
   - MVP Specification: `3d3a5f4c644d369053d1da890c4afbad29965ce0`
   - Review: `695ec40b73fe22dbb9b4a5e3a1471da634063a3b`
-- SHA deste registro: será atualizado após o commit.
+- SHA deste registro: `6212ebc5022a7c9dcfad1865db8038c2346e8b17` (commit anterior ao ajuste deste campo).
 - Mensagem: `docs: record first delivery review and documentation corrections`
 
 ### Deploy
