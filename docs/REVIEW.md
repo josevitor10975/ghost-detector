@@ -84,7 +84,7 @@ A separação é lógica, não uma exigência de criar muitos arquivos. Criar m�
 
 ### 4.1 Doc Review
 
-<badge>Resultado: aprovado com correções documentais</badge>
+**Resultado: aprovado com correções documentais**
 
 Ressalvas identificadas e tratadas nesta atualização:
 
@@ -98,7 +98,7 @@ A atualização do README separa tecnologias já implementadas das planejadas, r
 
 ### 4.2 Tech Review
 
-<badge>Resultado: aprovado com pendência funcional</badge>
+**Resultado: aprovado com pendência funcional**
 
 Pontos positivos observados no código:
 
