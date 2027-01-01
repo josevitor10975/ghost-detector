@@ -10,8 +10,8 @@
 
 - **Versão:** 0.1.0 em desenvolvimento.
 - **Etapa concluída:** scaffold inicial, radar em modo simulado, manifestação condicional, encerramento automático (Game Over), efeito sonoro opcional via Web Audio API e redesign **Dark Scientific Instrument** com Tailwind CSS v4 e shadcn/ui.
-- **Próxima etapa:** integração da Geolocation API com fallback simulado, seguida de persistência local (Dexie.js) e PWA.
-- **Plataforma-alvo:** navegadores móveis, com suporte PWA planejado para a v0.1.
+- **Próxima etapa:** Etapa 3A — Geolocation API e fallback; depois Etapa 3B — contexto geográfico real e mapa interativo com dados OpenStreetMap. Persistência local (Dexie.js) e PWA permanecem em etapas posteriores.
+- **Plataforma-alvo:** navegadores móveis; mapa interativo e contexto geográfico fazem parte da evolução da v0.1. Suporte PWA permanece planejado para etapa posterior.
 - **Repositório:** https://github.com/josevitor10975/ghost-detector
 
 **Documentação:** [Especificação do MVP](docs/MVP_SPECIFICATION.md) · [Estrutura do projeto](docs/PROJECT_STRUCTURE.md) · [Doc Review e Tech Review](docs/REVIEW.md) · [Implementation Log](docs/IMPLEMENTATION_LOG.md)
@@ -29,7 +29,7 @@ Ciclo pretendido da v0.1:
 5. Encontrar comportamentos variáveis e possíveis desaparecimentos.
 6. Poder ocorrer uma manifestação condicional, seguida de efeito sonoro e Game Over.
 
-O radar é abstrato: não é um mapa geográfico e não oferece navegação. Câmera, sobreposição de aparições em vídeo e AR estão adiadas para versões futuras, fora da v0.1.
+O radar paranormal permanece um instrumento abstrato de detecção, separado do mapa geográfico. O mapa fornece contexto espacial real (ruas, edifícios, parques e pontos de interesse), mas não transforma o radar em navegador GPS nem determina segurança ou acesso aos locais. Câmera, sobreposição de aparições em vídeo e AR estão adiadas para versões futuras, fora da v0.1.
 
 ## Escopo da v0.1
 
@@ -42,6 +42,8 @@ O radar é abstrato: não é um mapa geográfico e não oferece navegação. Câ
 - Distância crítica virtual de 8 m.
 - Comportamentos variáveis das entidades e intensidade do sinal.
 - Geolocation API para localização aproximada, quando autorizada e disponível.
+- Contexto geográfico real: ruas, edifícios, parques e pontos de interesse obtidos de dados geográficos abertos.
+- Mapa interativo independente do radar paranormal.
 - Modo simulado como fallback, sem bloquear a experiência.
 - Manifestação na própria interface, Game Over condicional e efeito sonoro.
 - Preferências e histórico resumido de investigações armazenados localmente com Dexie.js/IndexedDB.
@@ -52,7 +54,8 @@ O radar é abstrato: não é um mapa geográfico e não oferece navegação. Câ
 ### Fora do escopo da v0.1
 
 - Câmera, vídeo ao vivo, aparições sobre a câmera e AR (planejados para versão futura).
-- Mapas geográficos, tiles, Leaflet, OpenStreetMap e navegação.
+- Navegação turn-by-turn, roteamento de pedestres/veículos e instruções de deslocamento.
+- Rastreamento contínuo em segundo plano ou armazenamento de trajetos.
 - Coleção, captura, inventário, raridades como progressão ou sistemas extensos de evolução.
 - Contas, autenticação, multiplayer, backend, banco remoto e sincronização em nuvem.
 - Rastreamento de localização em segundo plano.
@@ -89,13 +92,16 @@ A proximidade crítica não provoca Game Over automaticamente. A manifestação 
 | Tecnologia | Responsabilidade |
 |---|---|
 | Geolocation API | Localização aproximada, com tratamento de permissões e precisão |
+| OpenStreetMap | Dados geográficos de ruas, edifícios, parques e pontos de interesse |
+| Overpass API ou provedor compatível | Consultas geográficas por área e categorias de elementos OSM; provedor final sujeito a avaliação de limites/termos |
+| MapLibre GL JS | Renderização do mapa interativo e camadas visuais; mapa independente do radar paranormal |
 | Dexie.js + IndexedDB | Preferências e histórico resumido local |
 | vite-plugin-pwa | Manifesto, instalação e cache do app shell |
 | Playwright | Testes E2E dos fluxos críticos |
 | GitHub Actions | CI: lint, testes e build |
 | Render | Hospedagem estática via HTTPS |
 
-Não há dependência de Leaflet, OpenStreetMap, MediaDevices API ou bibliotecas de AR na v0.1. DeviceOrientation API é opcional e não deve ser necessária para o radar funcionar. Não adicionar serviços externos ou dependências sem necessidade funcional e aprovação.
+OpenStreetMap, um provedor de consulta de dados compatível e MapLibre GL JS passam a fazer parte da direção técnica aprovada para o contexto geográfico da v0.1. A escolha de endpoint/provedor de tiles e consultas de produção ainda exige avaliação de políticas, limites, atribuição, disponibilidade e custos; não assumir que os servidores públicos comunitários oferecem SLA. Leaflet não está selecionado. MediaDevices API e bibliotecas de AR permanecem fora do escopo atual. DeviceOrientation API é opcional e não deve ser necessária para o radar funcionar. Consulte [GEOLOCATION_AND_MAPS.md](docs/GEOLOCATION_AND_MAPS.md) para os contratos, limites e decisões pendentes.
 
 ### Linguagens
 
@@ -108,8 +114,9 @@ Não há dependência de Leaflet, OpenStreetMap, MediaDevices API ou bibliotecas
 A arquitetura deve permanecer proporcional ao tamanho do jogo:
 
 - Separar domínio e simulação da interface React.
-- Manter o motor de simulação testável sem GPS ou APIs do navegador.
-- Utilizar adaptadores pequenos para capacidades do dispositivo.
+- Manter o motor de simulação testável sem GPS, rede, mapas ou APIs do navegador.
+- Separar aquisição de coordenadas, consulta de dados geográficos, contexto espacial, simulação paranormal e apresentação cartográfica.
+- Utilizar adaptadores pequenos para capacidades do dispositivo e provedores geográficos.
 - Criar módulos somente quando houver responsabilidade concreta.
 - Evitar abstrações prematuras, backend e infraestrutura desnecessária.
 - Não persistir coordenadas precisas nem trajetos.
@@ -117,7 +124,7 @@ A arquitetura deve permanecer proporcional ao tamanho do jogo:
 
 - Solicitar localização somente quando a investigação começar.
 - Considerar a margem de precisão informada pelo dispositivo.
-- Não enviar coordenadas ou gravações para servidores.
+- Não enviar coordenadas ou gravações para servidores próprios. Consultas geográficas a provedores externos podem necessariamente revelar a área consultada; minimizar a precisão/área enviada e documentar o provedor utilizado.
 - Não armazenar coordenadas precisas ou trajetos no histórico.
 - Oferecer modo simulado quando a localização estiver indisponível ou for negada.
 - Não incentivar corrida, travessia de ruas, entrada em propriedades privadas ou acesso a áreas restritas.

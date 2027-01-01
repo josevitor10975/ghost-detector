@@ -66,6 +66,45 @@ O sistema de entidades será desenvolvido em etapas. O radar permanece como inst
 
 As versões 0.2 e 0.3 são evoluções planejadas, não requisitos para concluir a primeira entrega. A implementação deve manter separada a lógica de simulação das entidades da forma como elas são apresentadas (radar, interface ou câmera), evitando acoplamento que dificulte essa evolução.
 
+## 3.6 Exploração geográfica e mapa
+
+A experiência utiliza o ambiente geográfico real como contexto de investigação, sem afirmar que locais reais possuem atividade paranormal. A geografia é factual; entidades, sinais, distâncias de interação e manifestações continuam sendo ficcionais e simulados.
+
+- A localização aproximada do dispositivo fornece o ponto de referência da sessão, quando o jogador concede permissão.
+- Dados geográficos reais podem identificar ruas, edifícios, parques, áreas verdes, estabelecimentos, monumentos e outros pontos de interesse mapeados.
+- O mapa geográfico é uma camada de orientação/contexto independente do radar paranormal. O radar continua abstrato e representa exclusivamente sinais e entidades simuladas.
+- O jogador pode visualizar locais próximos, categorias e distâncias aproximadas; não há navegação turn-by-turn nem orientação para alcançar um sinal.
+- A disponibilidade e a completude dos dados dependem do mapeamento comunitário e do provedor consultado. Ausência de um elemento no mapa não prova que o local ou estrutura não exista.
+- Um ponto de interesse não é automaticamente um local de manifestação. Qualquer associação temática ou evento deve ser uma regra ficcional explícita do jogo, nunca uma afirmação factual sobre o local.
+- O modo simulado permanece disponível quando a localização real é negada/indisponível. Se a consulta geográfica falhar, o jogo mantém a investigação e informa que o contexto do mapa não está disponível.
+
+### Fontes e responsabilidades técnicas
+
+- **Geolocation API:** origem das coordenadas do dispositivo e da precisão reportada.
+- **OpenStreetMap (OSM):** fonte dos dados geográficos abertos.
+- **Overpass API ou provedor compatível:** consultas de elementos OSM por área/categoria; endpoint e política de produção serão avaliados separadamente.
+- **MapLibre GL JS:** renderização do mapa interativo, estilos e marcadores. A biblioteca não fornece, por si só, tiles ou dados geográficos.
+- **Location Context Engine:** módulo próprio que normaliza e classifica os dados retornados, calcula proximidade quando necessário e entrega contexto neutro ao jogo.
+
+A atribuição exigida pelo OpenStreetMap/ODbL deve permanecer visível no mapa ou em local equivalente apropriado. O projeto deve respeitar os termos e limites do provedor de tiles e consultas escolhido; os servidores comunitários públicos não devem ser tratados como infraestrutura com SLA.
+
+### Limites de privacidade e segurança
+
+- Solicitar localização apenas ao iniciar uma investigação, com explicação clara.
+- Não armazenar coordenadas exatas, histórico de localização ou trajetos.
+- Não enviar coordenadas para backend próprio. Consultas externas podem revelar a área aproximada consultada ao provedor; reduzir a área e os dados enviados ao mínimo necessário.
+- Não manter rastreamento em segundo plano.
+- Dados OSM não garantem que um local seja público, acessível, seguro ou aberto naquele momento.
+- Não criar instruções para entrar em propriedades privadas, terrenos abandonados, áreas restritas ou locais perigosos.
+- Não incentivar o jogador a caminhar olhando para a tela; recomendar que pare em local seguro para consultar mapa e informações.
+
+### Etapas de entrega
+
+- **Etapa 3A — Geolocalização:** implementar adaptador da Geolocation API, estados de permissão, validação de coordenadas/precisão, timeout, indisponibilidade e fallback simulado. A simulação recebe uma posição normalizada por contrato e não importa APIs do navegador.
+- **Etapa 3B — Contexto geográfico:** integrar OSM por um provedor de consulta avaliado, normalizar ruas/edifícios/parques/POIs, apresentar mapa via MapLibre GL JS e tratar carregamento, ausência de dados, erros e atribuição.
+- A composição visual exata entre mapa e radar (tela própria, painel ou integração parcial) permanece decisão de UX em aberto. Não acoplar o modelo geográfico ao componente do radar antes dessa decisão.
+- Persistência com Dexie/IndexedDB e PWA são etapas posteriores e não devem ser antecipadas nesta entrega.
+
 ## 4. O que não faz parte do MVP
 
 - Capturar, aprisionar ou colecionar fantasmas como objetivo central.
@@ -109,6 +148,8 @@ A implementação do MVP deverá permitir verificar que:
 7. O jogador pode ignorar ou interromper uma investigação.
 8. A interface não orienta o jogador a atravessar ruas, correr ou entrar em locais privados ou perigosos.
 9. Na versão 0.1, a experiência principal funciona sem depender da câmera; se localização ou áudio não estiverem disponíveis ou forem negados, o aplicativo informa a limitação e mantém uma experiência degradada utilizável sempre que possível.
+10. Quando disponíveis, dados geográficos reais contextualizam a investigação por meio de ruas, edifícios, parques e pontos de interesse, sem alterar a natureza simulada das manifestações.
+11. A falha do provedor geográfico não bloqueia o radar nem a investigação; o mapa informa a indisponibilidade e não apresenta dados inventados como reais.
 
 ## 8. Parâmetros iniciais e decisões de implementação
 

@@ -1,0 +1,159 @@
+# Ghost Detector — Geolocalização e Contexto Geográfico
+
+## 1. Objetivo
+
+A localização do jogador e o ambiente geográfico real ampliam o contexto da investigação. O jogador poderá reconhecer ruas, edifícios, parques e pontos de interesse próximos, enquanto o detector paranormal permanece um instrumento abstrato que representa entidades e eventos inteiramente simulados.
+
+**Princípio fundamental:** geografia real como cenário/contexto; atividade paranormal como ficção. Nenhum dado do OpenStreetMap comprova assombração, perigo, atividade sobrenatural ou autorização de acesso.
+
+## 2. Stack aprovada em nível de arquitetura
+
+| Responsabilidade | Tecnologia/direção | Observação |
+|---|---|---|
+| Posição do dispositivo | Browser Geolocation API | Fonte de latitude, longitude, precisão e timestamp; exige contexto seguro e permissão do usuário. |
+| Base geográfica | OpenStreetMap (OSM) | Dados abertos de ruas, edifícios, parques e pontos de interesse; observar atribuição e ODbL. |
+| Consulta de elementos | Overpass API ou provedor compatível | A escolha do endpoint de produção ainda não está fechada; avaliar limites, disponibilidade, termos e custos. |
+| Mapa interativo | MapLibre GL JS | Biblioteca de renderização; não inclui automaticamente tiles/dados nem hospedagem de tiles. |
+| Contexto do jogo | Location Context Engine próprio | Normaliza elementos, categorias e proximidade; não gera afirmações paranormais factuais. |
+
+Leaflet não está selecionado. Google Maps Platform não é dependência aprovada. Não adicionar SDKs ou serviços comerciais sem decisão explícita.
+
+Referências oficiais:
+- Geolocation API: https://developer.mozilla.org/en-US/docs/Web/API/Geolocation_API
+- OpenStreetMap: https://www.openstreetmap.org/
+- Copyright/atribuição OSM: https://www.openstreetmap.org/copyright
+- Overpass API: https://wiki.openstreetmap.org/wiki/Overpass_API
+- MapLibre GL JS: https://maplibre.org/maplibre-gl-js/docs/
+
+## 3. Separação de responsabilidades
+
+1. **Geolocation Provider:** encapsula `navigator.geolocation`; retorna posição normalizada ou erro tipado.
+2. **Location model:** representa origem (`device` ou `simulated`), latitude, longitude, precisão em metros e timestamp. Não propagar objeto nativo `GeolocationPosition` pelo domínio.
+3. **Geographic Data Provider:** consulta OSM/serviço compatível por bounding box ou raio e categoria; converte respostas externas em modelos internos estáveis.
+4. **Location Context Engine:** classifica elementos geográficos, calcula distâncias aproximadas quando necessário e entrega contexto neutro ao jogo.
+5. **Ghost Simulation:** continua responsável por entidades, sinais, probabilidades e manifestações. Não importa APIs de geolocalização, rede, OSM ou MapLibre.
+6. **Map Presentation:** renderiza dados geográficos e posição do jogador. Não deve se tornar a fonte de verdade da simulação.
+
+A posição real ou simulada pode ser fornecida ao motor por um contrato independente. A simulação não deve saber como a posição foi obtida.
+
+## 4. Contrato conceitual de localização
+
+O contrato interno deve conter, no mínimo:
+- `latitude` e `longitude` finitas e dentro dos intervalos válidos;
+- `accuracyMeters` finito e não negativo;
+- `timestamp` válido;
+- `source`: `device` ou `simulated`.
+
+A implementação pode adaptar nomes/tipos ao padrão do repositório, mas não deve perder precisão, timestamp ou origem. Não inventar precisão para o fallback: indicar explicitamente que a posição é simulada.
+
+### Tratamento obrigatório da Geolocation API
+
+- Permissão concedida e coordenadas válidas.
+- Permissão negada.
+- Posição indisponível.
+- Timeout.
+- API indisponível ou contexto inseguro.
+- Coordenadas inválidas.
+- Precisão insuficiente para a regra de uso definida.
+- Cancelamento/limpeza de observadores, se `watchPosition` vier a ser usado.
+
+Preferir aquisição pontual (`getCurrentPosition`) na primeira entrega. Não iniciar rastreamento contínuo em segundo plano. Se uma atualização ativa for futuramente necessária, justificar consumo de bateria, privacidade e ciclo de vida.
+
+A precisão `coords.accuracy` representa um raio de incerteza estimado em metros, não garantia de exatidão. Não comunicar precisão falsa nem tratar um ponto aproximado como endereço exato.
+
+## 5. Dados geográficos e consulta
+
+Categorias iniciais:
+- vias/ruas;
+- edifícios e estruturas;
+- parques, áreas verdes e espaços abertos;
+- pontos de interesse mapeados (por exemplo, monumentos, estabelecimentos e equipamentos públicos).
+
+A consulta deve ser limitada à área necessária ao redor da posição de referência. Evitar baixar áreas extensas ou repetir consultas a cada atualização do GPS. Usar cache em memória e deduplicação durante a sessão quando adequado; persistência durável fica fora desta etapa.
+
+OSM é colaborativo e pode conter dados incompletos, desatualizados ou com diferentes níveis de detalhe. Tratar tags ausentes e categorias desconhecidas sem falhar. Não inferir horário de funcionamento, acesso público, segurança, condição atual ou existência física apenas por uma tag.
+
+O Overpass público é infraestrutura compartilhada, não um SLA. Não disparar consultas frequentes, paralelas ou amplas. Antes de produção, escolher provedor adequado e documentar URL, política de uso, limites e atribuição. A camada de provider deve permitir substituição sem reescrever o domínio.
+
+## 6. Mapa e experiência
+
+- MapLibre GL JS é a direção de renderização aprovada.
+- O mapa geográfico é separado conceitualmente do radar paranormal.
+- Mostrar a posição do jogador apenas com a origem e precisão adequadamente identificadas.
+- Mostrar elementos reais com categorias/legendas que não os confundam com entidades fictícias.
+- Exibir atribuição OSM de forma legível e persistente quando dados OSM forem usados.
+- O estilo visual deve seguir a identidade Dark Scientific Instrument já adotada, sem redesenhar o restante da interface nesta etapa.
+- A composição de UX (mapa como tela própria, painel ou integração parcial com o radar) permanece em aberto e requer decisão de produto antes de codificar a apresentação final.
+- Não implementar navegação turn-by-turn, rotas, instruções de caminhada ou perseguição de sinal.
+- Se a fonte de mapa/dados falhar, informar a indisponibilidade e preservar a investigação. Não substituir dados reais por POIs inventados sem rótulo explícito de simulação.
+
+## 7. Privacidade, segurança e licenças
+
+- Solicitar localização apenas quando a investigação começar, com explicação clara do motivo.
+- Não enviar localização para backend próprio.
+- Consultas a um provedor geográfico externo podem revelar ao provedor a área consultada; minimizar extensão e frequência.
+- Não persistir coordenadas exatas, trajetos ou histórico espacial.
+- Não usar rastreamento em segundo plano.
+- Respeitar a licença ODbL e manter atribuição/copyright conforme https://www.openstreetmap.org/copyright.
+- Avaliar política de privacidade/termos do provedor de tiles e de consultas; OSM data, tiles e serviços públicos não são a mesma coisa.
+- Nunca prometer que o mapa identifica locais seguros, públicos ou acessíveis. Não incentivar invasão, corrida, travessias perigosas ou uso do telefone enquanto caminha.
+
+## 8. Etapas de implementação
+
+### Etapa 3A — Geolocation API
+
+Escopo:
+- adaptador isolado para aquisição pontual de localização;
+- contrato normalizado com latitude, longitude, precisão, timestamp e origem;
+- tratamento de todos os estados/erros descritos na seção 4;
+- fallback simulado claramente identificado;
+- integração mínima com o fluxo de investigação, preservando o motor independente do browser;
+- testes unitários para sucesso, negação, indisponibilidade, timeout, valores inválidos, precisão insuficiente e fallback.
+
+Fora do escopo:
+- MapLibre, tiles, Overpass e consultas OSM;
+- telas/UX de mapa;
+- Dexie/IndexedDB, histórico e PWA;
+- rastreamento em segundo plano;
+- alteração das regras de manifestação, áudio ou Game Over.
+
+### Etapa 3B — Contexto geográfico
+
+Escopo:
+- provider OSM/Overpass ou alternativa compatível após avaliação;
+- consulta limitada por área e categorias;
+- normalização de vias, edifícios, parques e POIs;
+- Location Context Engine;
+- visualização MapLibre e atribuição;
+- estados de carregamento, vazio, falha e dados parciais;
+- testes com respostas simuladas, categorias desconhecidas, dados vazios e erros do provider.
+
+Fora do escopo:
+- navegação/roteamento;
+- persistência durável;
+- backend próprio sem necessidade;
+- mecânicas que afirmem assombração real;
+- alterações no motor probabilístico, áudio ou Game Over.
+
+## 9. Critérios de aceite
+
+- A origem real/simulada é explícita e testável.
+- O motor de simulação não importa APIs do navegador, MapLibre nem clientes de rede.
+- Coordenadas e precisão são validadas.
+- A negação/falha da localização não bloqueia o modo simulado.
+- A indisponibilidade dos dados geográficos não bloqueia a investigação.
+- Dados reais são visualmente distintos de entidades simuladas.
+- O mapa mantém atribuição exigida.
+- Consultas externas são limitadas e seguem as políticas do provedor selecionado.
+- Não há persistência de coordenadas exatas/rotas nem rastreamento em segundo plano.
+- A interface não orienta deslocamentos inseguros nem presume acesso público.
+- Testes, lint e build passam; implementação e decisões são registradas no Implementation Log.
+
+## 10. Decisões ainda abertas
+
+1. Qual provedor de tiles e endpoint Overpass/alternativo será usado em produção (não escolher por conveniência sem conferir limites/termos).
+2. Qual raio/bounding box inicial de consulta e política de atualização/cache serão adotados, após considerar desempenho e privacidade.
+3. Como o mapa e o radar serão compostos na UX (tela própria, painel ou integração parcial).
+4. Qual limiar de precisão será considerado aceitável para cada comportamento que dependa de distância real.
+
+Esses pontos não impedem a Etapa 3A. Não devem ser resolvidos com valores arbitrários durante a implementação da Etapa 3B; propor opções e registrar a decisão necessária.

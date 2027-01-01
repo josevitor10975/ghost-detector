@@ -80,7 +80,7 @@ A estrutura é evolutiva. Criar diretórios e módulos somente quando houver có
 | `src/features/entities/simulation/` | Estados, eventos e comportamentos simulados das entidades. |
 | `src/features/entities/presentation/` | Adaptação dos dados das entidades para componentes visuais. |
 | `src/features/radar/` | Radar SVG autoral, indicadores de direção, distância, intensidade e alerta de manifestação/Game Over. |
-| `src/features/exploration/` | Fluxo de início, acompanhamento e encerramento de investigações. |
+| `src/features/exploration/` | Fluxo de início, acompanhamento e encerramento de investigações. |\n| `src/features/location/` | Adaptador da Geolocation API; converte a resposta do navegador em um contrato de localização validado, sem expor APIs do browser ao domínio. |\n| `src/features/geography/` | Contratos de elementos geográficos, adaptador de provedor OSM/Overpass compatível e normalização/classificação de ruas, edifícios, parques e POIs. |\n| `src/features/map/` | Apresentação cartográfica com MapLibre GL JS; não contém regras de simulação paranormal. |
 | `src/features/camera/` | Integração com câmera e composição de aparições, prevista para v0.2. |
 | `src/data/entities/` | Catálogo estático e metadados das entidades disponíveis no jogo (previsto para evolução futura). |
 | `src/components/ui/` | Componentes locais reutilizáveis adicionados seletivamente via shadcn/ui (`button.tsx`, `card.tsx`, `badge.tsx`, `separator.tsx`), sem regras de gameplay. |
@@ -91,7 +91,7 @@ A estrutura é evolutiva. Criar diretórios e módulos somente quando houver có
 | `tests/` | Testes unitários, de componentes e de ponta a ponta. |
 | `docs/` | Especificações e decisões técnicas do projeto. |
 
-A lógica de simulação não deve importar componentes React, arquivos de imagem ou APIs de apresentação. A interface recebe o estado da entidade e decide como representá-lo.
+A lógica de simulação não deve importar componentes React, arquivos de imagem, MapLibre, provedores OSM ou APIs do navegador. A localização é fornecida por um adaptador e normalizada antes de chegar ao domínio. O contexto geográfico é consumido por uma camada própria; a apresentação MapLibre recebe dados normalizados. O radar paranormal e o mapa geográfico são componentes conceitualmente independentes.
 
 ## 3. Organização dos recursos visuais das entidades
 
@@ -229,3 +229,15 @@ Não utilizar links temporários de geração de imagem como referência permane
 - [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md): registro factual das entregas, validações e commits do Gemini.
 - Este documento: estrutura de diretórios, catálogo e pipeline de criação de recursos visuais.
 - [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md): processo de desenvolvimento e entrega, quando estiver disponível.
+
+
+## 8. Arquitetura geográfica (Etapa 3)
+
+A especificação detalhada e os contratos conceituais estão em [GEOLOCATION_AND_MAPS.md](GEOLOCATION_AND_MAPS.md). A estrutura é orientativa: criar arquivos/diretórios somente quando a implementação real justificar.
+
+- `location/`: aquisição da posição do dispositivo e tratamento de permissões/precisão.
+- `geography/`: consulta a fonte externa, normalização de elementos e contexto espacial.
+- `map/`: renderização MapLibre e atribuição de dados.
+- `entities/simulation/`: permanece independente de browser, rede e biblioteca cartográfica.
+
+Não criar uma camada de backend apenas para intermediar consultas públicas sem requisito concreto. Antes de escolher endpoints de produção, verificar termos, limites, atribuição, disponibilidade e eventual custo. Não assumir que servidores públicos de demonstração são adequados a tráfego de produção.
