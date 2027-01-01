@@ -9,7 +9,7 @@
 ## Status do projeto
 
 - **Versão do brief:** 0.1.0
-- **Etapa:** concepção e especificação inicial do MVP
+- **Etapa:** documentação consolidada; pronto para iniciar a implementação da v0.1
 - **Plataforma-alvo:** navegadores Android e Progressive Web App (PWA)
 - **Repositório:** https://github.com/josevitor10975/ghost-detector
 
@@ -28,9 +28,9 @@ O ciclo principal da v0.1:
 5. Entidades podem permanecer detectáveis, apresentar sinais instáveis, mudar sua posição simulada ou desaparecer.
 6. Uma manifestação pode ocorrer na interface do jogo e, sob condições definidas, encerrar a investigação com um evento de susto.
 
-A câmera e as aparições em PNG sobre o vídeo ao vivo estão planejadas para a **v0.2**, não são requisitos da v0.1. A primeira versão prioriza radar e investigação sem depender da câmera.
+A câmera e as aparições em PNG sobre o vídeo ao vivo estão planejadas para a **v0.2**. A v0.1 não usa câmera, mapa geográfico nem realidade aumentada.
 
-A experiência inicial é single-player. Persistência e registros devem ser implementados somente para os dados de progresso cuja necessidade esteja definida; a coleção de entidades não é o objetivo central do MVP.
+A experiência é single-player. A v0.1 não terá mapa, câmera, coleção, contas, multiplayer ou backend. O foco é um único ciclo simples de investigação com radar, sinais e evento de manifestação.
 
 ## Stack tecnológica proposta
 
@@ -48,7 +48,7 @@ A experiência inicial é single-player. Persistência e registros devem ser imp
 | Localização | Geolocation API | Posição aproximada do jogador |
 | Câmera | MediaDevices API | Acesso à câmera traseira e vídeo ao vivo |
 | Orientação | DeviceOrientation API | Direção do radar, quando suportada |
-| Gráficos | Canvas API e CSS | Radar, aparições e efeitos visuais |
+| Gráficos | SVG e CSS | Radar e efeitos visuais simples |
 | Áudio | Web Audio API | Alertas e efeitos sonoros |
 | Testes | Vitest e React Testing Library | Testes unitários e de componentes |
 | Testes E2E | Playwright | Validação de fluxos no navegador |
@@ -64,11 +64,11 @@ A experiência inicial é single-player. Persistência e registros devem ser imp
 
 JavaScript também poderá ser utilizado em arquivos de configuração e ferramentas quando necessário.
 
-A stack é uma proposta inicial e deve servir como referência para a implementação. Mudanças relevantes precisam ser justificadas e documentadas antes de serem adotadas.
+A stack acima é a referência aprovada para a v0.1. Não adicionar bibliotecas de mapas, câmera, AR ou serviços externos sem necessidade funcional e aprovação.
 
-## Arquitetura da aplicação
+## Arquitetura da aplicação\n\nA arquitetura deve ser proporcional ao tamanho do jogo: poucos módulos claros, sem sistemas genéricos ou infraestrutura desnecessária. A simulação pode ser testada sem interface e sem GPS real.
 
-A aplicação será organizada em módulos com responsabilidades bem definidas.
+A aplicação será organizada em poucos módulos com responsabilidades claras. Evitar abstrações prematuras e estruturas vazias.
 
 ### Camera Engine
 
@@ -192,7 +192,7 @@ Seções principais propostas:
 
 ### Fora do escopo inicial
 
-- Multiplayer e encontros compartilhados.
+- Câmera e aparições sobre vídeo ao vivo (planejadas para v0.2).\n- Coleção de entidades, raridades e progressão extensa.\n- Mapas geográficos e navegação.\n- Multiplayer e encontros compartilhados.
 - Contas e autenticação.
 - Banco de dados remoto ou backend da aplicação.
 - Sincronização em nuvem.
@@ -242,7 +242,7 @@ Os tiles do mapa são fornecidos por um serviço externo e podem exigir conexão
 O MVP estará pronto para a primeira publicação quando:
 
 - Puder ser instalado e iniciado em um navegador Android compatível.
-- Permissões e posicionamento aproximado funcionarem corretamente.
+- A localização aproximada funcionar quando autorizada, com modo simulado utilizável quando indisponível.
 - Entidades próximas forem geradas em posições geográficas estáveis.
 - Distância e direção do radar reagirem ao movimento quando os sensores necessários estiverem disponíveis.
 - A câmera traseira exibir vídeo ao vivo.
