@@ -4,7 +4,7 @@
 
 Este documento define a organização inicial de diretórios e arquivos do Ghost Detector e o processo de criação, integração e manutenção dos recursos visuais das entidades.
 
-A estrutura deve ser simples para a primeira versão, mas permitir a evolução do radar para manifestações visuais na câmera sem acoplar os arquivos de imagem à lógica de simulação.
+A estrutura deve ser pequena na v0.1 e permitir evolução posterior sem antecipar módulos que ainda não têm uso. A câmera é uma possibilidade para v0.2, não uma dependência atual.
 
 A organização abaixo é uma proposta de referência para a implementação. O agente codificador deve respeitá-la e justificar qualquer alteração estrutural relevante.
 
@@ -65,7 +65,7 @@ ghost-detector/
 └── README.md
 ```
 
-A estrutura é evolutiva. Diretórios de recursos ainda não implementados podem ser criados quando houver necessidade real; não é necessário produzir módulos vazios apenas para preencher a árvore.
+A estrutura é evolutiva. Criar diretórios e módulos somente quando houver código real que justifique sua existência; não preencher a árvore com módulos vazios.
 
 ### 2.1 Responsabilidades dos diretórios
 
@@ -91,7 +91,7 @@ A lógica de simulação não deve importar componentes React, arquivos de image
 
 ## 3. Organização dos recursos visuais das entidades
 
-Cada entidade terá um identificador estável, utilizado tanto no catálogo quanto no nome de sua pasta.
+Na v0.1, entidades são dados simulados representados por indicadores do radar. Não é necessário criar imagens, pastas individuais ou catálogo visual. A organização de artes abaixo é uma convenção futura para v0.2.
 
 Exemplo:
 
@@ -151,7 +151,7 @@ Dados dinâmicos — como posição simulada, distância, intensidade, estado at
 
 ## 5. Responsabilidade do Gemini na criação das entidades
 
-O Gemini será o agente responsável por gerar as artes das entidades utilizando geração de imagens e integrar os arquivos resultantes ao repositório.
+Quando a criação de artes for aprovada para a v0.2, o Gemini poderá gerar imagens originais e integrar os arquivos ao repositório. Isso não é uma tarefa da v0.1.
 
 Para cada nova entidade solicitada, deverá:
 
@@ -186,7 +186,7 @@ Essas diretrizes não obrigam a câmera a fazer parte da v0.1. As artes podem se
 
 ## 6. Fluxo de criação e integração
 
-O fluxo esperado é:
+O fluxo futuro de criação de artes será:
 
 1. **Solicitação:** o responsável pelo projeto define a entidade ou aprova a proposta de criação.
 2. **Geração:** Gemini produz a arte conforme as diretrizes visuais.
@@ -213,7 +213,7 @@ Não utilizar links temporários de geração de imagem como referência permane
 
 | Versão | Uso dos recursos visuais |
 |---|---|
-| v0.1 | O radar representa entidades por indicadores. Imagens podem existir no repositório, mas não são requisito para o ciclo principal. |
+| v0.1 | Somente indicadores no radar; não criar pipeline de imagens de entidades. |
 | v0.2 | PNGs transparentes passam a ser utilizados nas manifestações sobre a imagem da câmera. |
 | v0.3 | A apresentação pode receber variações e comportamentos visuais mais imprevisíveis, mantendo as regras de simulação separadas dos componentes visuais. |
 
