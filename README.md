@@ -14,7 +14,7 @@
 - **Plataforma-alvo:** navegadores móveis; mapa interativo e contexto geográfico fazem parte da evolução da v0.1. Suporte PWA permanece planejado para etapa posterior.
 - **Repositório:** https://github.com/josevitor10975/ghost-detector
 
-**Documentação:** [Especificação do MVP](docs/MVP_SPECIFICATION.md) · [Estrutura do projeto](docs/PROJECT_STRUCTURE.md) · [Doc Review e Tech Review](docs/REVIEW.md) · [Implementation Log](docs/IMPLEMENTATION_LOG.md)
+**Documentação:** [Especificação do MVP](docs/MVP_SPECIFICATION.md) · [Geolocalização e mapas](docs/GEOLOCATION_AND_MAPS.md) · [Estrutura do projeto](docs/PROJECT_STRUCTURE.md) · [Doc Review e Tech Review](docs/REVIEW.md) · [Implementation Log](docs/IMPLEMENTATION_LOG.md)
 
 ## Visão do produto
 
