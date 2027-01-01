@@ -110,20 +110,27 @@ A implementação do MVP deverá permitir verificar que:
 8. A interface não orienta o jogador a atravessar ruas, correr ou entrar em locais privados ou perigosos.
 9. Na versão 0.1, a experiência principal funciona sem depender da câmera; se localização ou áudio não estiverem disponíveis ou forem negados, o aplicativo informa a limitação e mantém uma experiência degradada utilizável sempre que possível.
 
-## 8. Decisões ainda abertas
+## 8. Parâmetros iniciais e decisões de implementação
 
-Este documento registra as decisões funcionais tomadas até agora. Os detalhes abaixo poderão ser definidos durante o refinamento do MVP, sem alterar os princípios das seções anteriores:
+Os seguintes parâmetros estão definidos para a v0.1 e não são decisões em aberto:
 
-- Quantidade máxima de entidades simultâneas.
-- Raios de detecção e distância crítica de manifestação.
-- Frequência, duração e probabilidade dos comportamentos.
-- Como a posição virtual das entidades é gerada e atualizada.
-- Detalhes técnicos e visuais da sobreposição de PNGs na câmera, previstos para a versão 0.2.
-- Regras específicas para manifestações avançadas e inesperadas, previstas para a versão 0.3.
-- Conteúdo e formato do registro de investigações concluídas ou interrompidas.
-- Regras de reinício após Game Over.
+| Parâmetro | Valor inicial | Regra |
+|---|---:|---|
+| Entidades/sinais simultâneos | 3 | Limite máximo por investigação |
+| Raio virtual de geração | 100 m | Área virtual ao redor da posição de referência do jogador |
+| Distância crítica | 8 m | Zona em que a condição de manifestação pode ser avaliada |
 
-O agente codificador não deve inventar decisões de produto que alterem a identidade ou o escopo descritos aqui. Quando uma decisão em aberto for necessária para implementar uma funcionalidade, deverá propor uma opção simples, documentar a suposição e solicitar validação antes de ampliar o escopo.
+A distância crítica não provoca manifestação automaticamente. A condição probabilística também precisa ser satisfeita. Para evitar tentativas repetidas a cada atualização do motor, a avaliação deve ocorrer na entrada da entidade na zona crítica, com no máximo uma tentativa por aproximação. As posições permanecem estáveis durante a sessão, com mudanças pontuais previstas pelo comportamento.
+
+Frequências, durações e probabilidades internas poderão ser balanceadas durante a implementação, desde que não alterem a identidade ou os limites aprovados. A posição virtual deve ser gerada de forma reproduzível/testável.
+
+Continuam para refinamento de implementação, sem ampliar o escopo:
+- Formato exato do registro resumido de investigações concluídas ou interrompidas.
+- Detalhes de reinício após Game Over.
+- Detalhes técnicos e visuais da sobreposição PNG na câmera, exclusivamente para versão futura.
+- Regras de manifestações avançadas previstas para versões futuras.
+
+O agente codificador não deve inventar decisões de produto que alterem a identidade ou o escopo descritos aqui. Quando uma decisão necessária não estiver coberta, deve propor a opção mínima e solicitar validação antes de ampliar o escopo.
 
 ## 9. Relação com a documentação geral
 
