@@ -87,3 +87,42 @@ Consolidar as decisões de produto, estrutura do projeto, revisão documental/t�
 #### Commit
 - SHA: será preenchido após o commit desta documentação.
 - Mensagem: documentação de preparação da v0.1.
+
+
+## 2026-12-31 — Consolidação do escopo e resolução de inconsistências documentais
+
+### Objetivo
+Resolver decisões pendentes e alinhar README, especificação, revisão técnica e estrutura do projeto para liberar a implementação simples da v0.1.
+
+### Implementado
+- Consolidado o escopo single-player da v0.1: radar abstrato, sinais simulados, intensidade, manifestações na interface e Game Over condicional.
+- Definidos parâmetros iniciais: até três sinais simultâneos, raio virtual de 100 m e distância crítica virtual de 8 m.
+- Definido modo simulado como fallback quando a localização real não estiver disponível.
+- Confirmada persistência local limitada a preferências e histórico resumido, com Dexie/IndexedDB e backup JSON.
+- Removidos mapa, câmera, AR, coleção e backend do escopo da v0.1.
+- Simplificada a estrutura de referência para evitar módulos e assets sem uso.
+
+### Arquivos modificados
+- `README.md`
+- `docs/MVP_SPECIFICATION.md`
+- `docs/REVIEW.md`
+- `docs/PROJECT_STRUCTURE.md`
+
+### Validação
+- Lint: NOT RUN — alteração documental.
+- Testes: NOT RUN — alteração documental.
+- Build: NOT RUN — alteração documental.
+- E2E: NOT RUN — alteração documental.
+- Deploy: NOT CHECKED — nenhuma alteração de aplicação publicada nesta etapa.
+
+### Limitações e pendências
+- Frequência e duração exatas dos comportamentos ficam para balanceamento simples durante a implementação.
+- Não há implementação funcional nesta etapa.
+- Configuração real de GitHub Actions e Render será validada após existir aplicação.
+
+### Documentação
+- Documentos listados acima atualizados; este log registra a alteração documental.
+
+### Commit
+- SHA: será preenchido após a criação do commit.
+- Mensagem: docs: simplify v0.1 scope and resolve specification gaps.
