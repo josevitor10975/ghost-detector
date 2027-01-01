@@ -2,7 +2,7 @@
 
 > Explore o desconhecido. Descubra o que se esconde ao seu redor.
 
-**Ghost Detector** é uma experiência mobile-first de exploração paranormal fictícia, inspirada em jogos baseados em localização como Pokémon GO. O aplicativo utiliza a localização aproximada do jogador, um radar simulado e sobreposições visuais na câmera para criar encontros com entidades sobrenaturais geradas proceduralmente.
+**Ghost Detector** é uma experiência mobile-first de exploração paranormal fictícia, inspirada em jogos baseados em localização como Pokémon GO. O aplicativo utiliza a localização aproximada do jogador e um radar simulado para criar encontros com entidades sobrenaturais fictícias geradas proceduralmente.
 
 > **Aviso:** todas as entidades, aparições, leituras e detecções paranormais são simuladas. O projeto é uma experiência de entretenimento; não detecta fantasmas ou atividade paranormal real.
 
@@ -32,7 +32,7 @@ A câmera e as aparições em PNG sobre o vídeo ao vivo estão planejadas para 
 
 A experiência é single-player. A v0.1 não terá mapa, câmera, coleção, contas, multiplayer ou backend. O foco é um único ciclo simples de investigação com radar, sinais e evento de manifestação.
 
-## Stack tecnológica proposta
+## Stack tecnológica da v0.1
 
 | Camada | Tecnologia | Responsabilidade |
 |---|---|---|
@@ -172,7 +172,7 @@ Seções principais propostas:
 - Não incentivar a entrada em propriedades privadas ou áreas restritas.
 - Orientar o jogador a prestar atenção ao ambiente e nunca interagir com a tela ao atravessar ruas ou dirigir.
 
-## Escopo do MVP
+## Escopo da v0.1
 
 ### Incluído
 
@@ -192,7 +192,7 @@ Seções principais propostas:
 
 ### Fora do escopo inicial
 
-- Câmera e aparições sobre vídeo ao vivo (planejadas para v0.2).\n- Coleção de entidades, raridades e progressão extensa.\n- Mapas geográficos e navegação.\n- Multiplayer e encontros compartilhados.
+- Câmera e aparições sobre vídeo ao vivo (planejadas para v0.2).\n- Coleção de entidades, raridades e progressão extensa.\n- Mapas geográficos e navegação.\n- Câmera e aparições sobre vídeo ao vivo (planejadas para v0.2).\n- Coleção de entidades, raridades e progressão extensa.\n- Mapas geográficos e navegação.\n- Multiplayer e encontros compartilhados.
 - Contas e autenticação.
 - Banco de dados remoto ou backend da aplicação.
 - Sincronização em nuvem.
@@ -239,12 +239,12 @@ Os tiles do mapa são fornecidos por um serviço externo e podem exigir conexão
 
 ## Critérios de aceitação
 
-O MVP estará pronto para a primeira publicação quando:
+A v0.1 estará pronta para a primeira publicação quando:
 
 - Puder ser instalado e iniciado em um navegador Android compatível.
 - A localização aproximada funcionar quando autorizada, com modo simulado utilizável quando indisponível.
-- Entidades próximas forem geradas em posições geográficas estáveis.
-- Distância e direção do radar reagirem ao movimento quando os sensores necessários estiverem disponíveis.
+- Até três sinais forem gerados e mantidos estáveis durante a investigação.
+- Distância e intensidade do radar reagirem à posição aproximada ou à simulação local.
 - A câmera traseira exibir vídeo ao vivo.
 - Aparições simuladas puderem ser renderizadas sobre o vídeo.
 - Encontros puderem ser registrados e consultados na coleção.
