@@ -247,3 +247,41 @@ Registrar o Doc Review e Tech Review independentes da primeira entrega e corrigi
 
 ### Deploy
 - NOT CHECKED — alteração documental; pipeline e hospedagem permanecem não verificados.
+
+## 2027-01-01 — Configuração inicial de CI/CD e Render
+
+### Objetivo
+Preparar a validação automatizada e o deploy contínuo da aplicação estática na branch `main`.
+
+### Implementado
+- Criado `.github/workflows/ci.yml` com gatilhos de push em `main` e pull requests direcionados a `main`.
+- Pipeline executa `npm ci`, ESLint, Vitest e build de produção com Node.js 22.
+- Adicionadas permissões mínimas de leitura, timeout e cancelamento de execuções obsoletas.
+- Criado `render.yaml` para um Static Site Vite, com publicação de `./dist`, fallback SPA e cabeçalhos de segurança.
+- Configurado `autoDeployTrigger: checksPass`, para o Render aguardar os checks de CI.
+- Criado Blueprint `ghost-detector` no workspace Render, com sincronização automática da branch `main`.
+
+### Validação
+- GitHub Actions run #2: PASS.
+- ESLint: PASS.
+- Vitest: PASS.
+- Build de produção: PASS.
+- O primeiro run foi cancelado quando o commit seguinte chegou; o run #2, referente ao commit do Blueprint, concluiu com sucesso.
+- Plano inicial do Blueprint: PLANNED, aguardando aprovação explícita para aplicar e criar o serviço.
+- Deploy público: NOT DEPLOYED — serviço ainda não foi criado/aplicado.
+
+### Arquivos
+- `.github/workflows/ci.yml`
+- `render.yaml`
+- `README.md`
+- `docs/IMPLEMENTATION_LOG.md`
+
+### Evidência
+- Workflow run: https://github.com/josevitor10975/ghost-detector/actions/runs/53072134384
+- Commit do workflow: `1087d2ea59d619889d9b04f09d68433372f1146c`
+- Commit do Blueprint: `50dbbb7612ae75ef743721dfcfb4c4fa65ff50d7`
+- Blueprint ID: `exs-dcrgefflot8c73evf340`
+- Plano inicial: https://dashboard.render.com/blueprint/exs-dcrgefflot8c73evf340/sync/exe-dcrgefvlot8c73evf410
+
+### Pendência
+Aprovar o plano inicial do Blueprint no Render para criar o Static Site e iniciar a primeira publicação. Após a aprovação, pushes subsequentes em `main` serão sincronizados automaticamente, condicionados aos checks de CI.

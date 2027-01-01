@@ -131,12 +131,20 @@ A estrutura efetiva deve refletir o código existente. Criar diretórios somente
 
 O GitHub é a fonte de verdade e a branch principal é `main`.
 
-1. Gemini implementa apenas tarefas aprovadas, atualiza os documentos afetados, executa verificações e registra evidências.
-2. O commit é enviado diretamente para `main`.
-3. GitHub Actions executa lint, testes e build.
-4. Render Static Site publica a aplicação após os checks de CI estarem aprovados, conforme configuração do serviço.
+### Pipeline GitHub Actions
 
-Configuração planejada do Render:
+O workflow [CI](.github/workflows/ci.yml) é executado em pushes para `main` e em pull requests direcionados a `main`. Ele utiliza Node.js 22 e executa, nesta ordem:
+
+1. `npm ci`
+2. `npm run lint`
+3. `npm test`
+4. `npm run build`
+
+O job de qualidade precisa concluir com sucesso para que o Render inicie a implantação. O workflow usa permissões somente de leitura para o conteúdo do repositório e cancela execuções antigas da mesma referência quando um commit mais novo chega.
+
+### Render Static Site
+
+O arquivo [render.yaml](../render.yaml) define o serviço estático e a integração com o GitHub:
 
 | Configuração | Valor |
 |---|---|
@@ -144,9 +152,21 @@ Configuração planejada do Render:
 | Repositório | `josevitor10975/ghost-detector` |
 | Branch | `main` |
 | Build Command | `npm ci && npm run build` |
-| Publish Directory | `dist` |
+| Publish Directory | `./dist` |
+| Auto deploy | `checksPass` — somente após os checks de CI passarem |
+| SPA fallback | Rewrite de rotas para `/index.html` |
 
-A configuração de CI/CD e o deploy ainda não foram validados na primeira entrega do scaffold. Não considerar um push como prova de publicação: verificar o resultado do workflow no GitHub Actions e o deploy no Render.
+O Blueprint do Render foi criado e seu primeiro plano foi gerado. A aplicação dos recursos ainda depende da aprovação do plano no Render; até essa aprovação, não considerar o site publicado. Depois da aprovação inicial, o Blueprint está configurado com sincronização automática da branch `main`.
+
+### Fluxo de entrega
+
+1. Gemini implementa uma tarefa aprovada e envia o commit para `main`.
+2. GitHub Actions executa lint, testes e build.
+3. Se os checks falharem, o Render não deve implantar aquele commit.
+4. Quando todos os checks passarem, Render constrói e publica a versão estática.
+5. A implantação deve ser conferida no painel do Render e pela URL pública do serviço.
+
+Não considerar um push ou um build verde como prova isolada de publicação. Verificar o estado final do deploy no Render.
 
 ## Responsabilidades
 
