@@ -72,8 +72,8 @@ A experiência utiliza o ambiente geográfico real como contexto de investigaç�
 
 - A localização aproximada do dispositivo fornece o ponto de referência da sessão, quando o jogador concede permissão.
 - Dados geográficos reais podem identificar ruas, edifícios, parques, áreas verdes, estabelecimentos, monumentos e outros pontos de interesse mapeados.
-- O mapa geográfico é uma camada de orientação/contexto independente do radar paranormal. O radar continua abstrato e representa exclusivamente sinais e entidades simuladas.
-- O jogador pode visualizar locais próximos, categorias e distâncias aproximadas; não há navegação turn-by-turn nem orientação para alcançar um sinal.
+- O mapa geográfico 3D/inclinado é a superfície visual principal da exploração, mostrando ruas, cruzamentos, quadras e edifícios reais quando os dados permitirem. O radar paranormal permanece abstrato e complementar, representando exclusivamente sinais e entidades simuladas.
+- O jogador pode reconhecer o contexto das ruas e cruzamentos e visualizar sinais ficcionais como áreas/indicações aproximadas sobre o mapa. Não há navegação turn-by-turn, instrução para virar esquinas nem orientação para alcançar fisicamente um sinal.
 - A disponibilidade e a completude dos dados dependem do mapeamento comunitário e do provedor consultado. Ausência de um elemento no mapa não prova que o local ou estrutura não exista.
 - Um ponto de interesse não é automaticamente um local de manifestação. Qualquer associação temática ou evento deve ser uma regra ficcional explícita do jogo, nunca uma afirmação factual sobre o local.
 - O modo simulado permanece disponível quando a localização real é negada/indisponível. Se a consulta geográfica falhar, o jogo mantém a investigação e informa que o contexto do mapa não está disponível.
@@ -102,7 +102,7 @@ A atribuição exigida pelo OpenStreetMap/ODbL deve permanecer visível no mapa 
 
 - **Etapa 3A — Geolocalização:** implementar adaptador da Geolocation API, estados de permissão, validação de coordenadas/precisão, timeout, indisponibilidade e fallback simulado. A simulação recebe uma posição normalizada por contrato e não importa APIs do navegador.
 - **Etapa 3B — Contexto geográfico:** integrar OSM por um provedor de consulta avaliado, normalizar ruas/edifícios/parques/POIs, apresentar mapa via MapLibre GL JS e tratar carregamento, ausência de dados, erros e atribuição.
-- A composição visual exata entre mapa e radar (tela própria, painel ou integração parcial) permanece decisão de UX em aberto. Não acoplar o modelo geográfico ao componente do radar antes dessa decisão.
+- A direção visual está definida: mapa geoespacial 3D como palco principal e radar como instrumento complementar. O formato responsivo exato do radar (painel compacto, módulo recolhível ou sobreposição) pode ser refinado por protótipo. Não acoplar o modelo geográfico ao componente do radar. Ver [EXPLORATION_MAP_UX.md](EXPLORATION_MAP_UX.md).
 - Persistência com Dexie/IndexedDB e PWA são etapas posteriores e não devem ser antecipadas nesta entrega.
 
 ## 4. O que não faz parte do MVP
