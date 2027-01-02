@@ -244,4 +244,4 @@ A especificação detalhada e os contratos conceituais estão em [GEOLOCATION_AN
 - `map/`: renderização MapLibre e atribuição de dados.
 - `entities/simulation/`: permanece independente de browser, rede e biblioteca cartográfica.
 
-Não criar uma camada de backend apenas para intermediar consultas públicas sem requisito concreto. Antes de escolher endpoints de produção, verificar termos, limites, atribuição, disponibilidade e eventual custo. Não assumir que servidores públicos de demonstração são adequados a tráfego de produção.
+Não criar uma camada de backend apenas para intermediar consultas públicas sem requisito concreto. A Etapa 3B adota OpenFreeMap para tiles/estilos e Overpass API para consultar dados OSM, ambos configuráveis e sem SLA público. Verificar termos, limites, atribuição, disponibilidade e eventual custo antes de ampliar o tráfego ou migrar de provedor. Não assumir que servidores públicos comunitários são adequados a qualquer escala.
