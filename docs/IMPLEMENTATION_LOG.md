@@ -786,3 +786,38 @@ Integrar dados geográficos reais do OpenStreetMap (via adaptador substituível 
 
 ### Deploy
 - NOT CHECKED (aguarda conclusão do CI no GitHub Actions e publicação automática no Render).
+
+
+## 2027-01-02 — Alinhamento documental dos provedores geográficos
+
+### Objetivo
+Eliminar descrições desatualizadas que ainda apresentavam a escolha dos provedores de tiles e consultas geográficas como pendente, embora a Etapa 3B já registre decisões e integração implementadas.
+
+### Implementado
+- Diferenciadas as responsabilidades de OpenStreetMap (dados), OpenFreeMap (tiles e estilos), Overpass API (consulta de elementos OSM) e MapLibre GL JS (renderização e interação).
+- Registrados os endpoints e variáveis de configuração já adotados: `VITE_MAP_STYLE_URL` e `VITE_OVERPASS_ENDPOINT`.
+- Esclarecido que os serviços públicos não oferecem SLA e que a validação operacional com localização real é distinta da implementação e dos testes com fixtures.
+- Removida a afirmação de que a escolha dos endpoints de produção ainda está pendente; futuras migrações por escala permanecem abertas.
+
+### Arquivos modificados
+- `docs/GEOLOCATION_AND_MAPS.md`
+- `README.md`
+- `docs/PROJECT_STRUCTURE.md`
+- `docs/IMPLEMENTATION_LOG.md`
+
+### Validação
+- Lint: NOT RUN — alteração exclusivamente documental.
+- Testes: NOT RUN — alteração exclusivamente documental.
+- Build: NOT RUN — alteração exclusivamente documental.
+- E2E: NOT RUN — alteração exclusivamente documental.
+- Integração real com Overpass: NOT RUN nesta atualização.
+- Validação de localização real do dispositivo: NOT RUN nesta atualização.
+
+### Limitações e pendências
+- Esta atualização não comprova disponibilidade dos provedores nem validação em campo.
+- A precisão real do dispositivo continua dependente das coordenadas e da margem de erro efetivamente retornadas pela Geolocation API.
+
+### Commits documentais
+- `docs/GEOLOCATION_AND_MAPS.md`: `2a579f323ebc96a7cc50ce2bb3b3eadb3b183f08`
+- `README.md`: `8a484816c02e9aabb5ddf28b461678d6650fd8bb`
+- `docs/PROJECT_STRUCTURE.md`: `73a17d9d66b19ed28c6c4a7574983d44197f522d`
