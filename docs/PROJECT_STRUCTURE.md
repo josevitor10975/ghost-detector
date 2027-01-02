@@ -52,6 +52,7 @@ ghost-detector/
 │
 ├── docs/
 │   ├── MVP_SPECIFICATION.md
+│   ├── EXPLORATION_MAP_UX.md
 │   ├── PROJECT_STRUCTURE.md
 │   ├── REVIEW.md
 │   └── IMPLEMENTATION_LOG.md
@@ -83,7 +84,7 @@ A estrutura é evolutiva. Criar diretórios e módulos somente quando houver có
 | `src/features/exploration/` | Fluxo de início, acompanhamento e encerramento de investigações. |
 | `src/features/location/` | Contrato normalizado de localização (`location.ts`: validação, códigos de erro e fallback simulado) e adaptador isolado da Geolocation API (`geolocationAdapter.ts`, aquisição pontual via `getCurrentPosition`), sem expor APIs do browser ao domínio. |
 | `src/features/geography/` | Contratos de elementos geográficos, adaptador de provedor OSM/Overpass compatível e normalização/classificação de ruas, edifícios, parques e POIs (Etapa 3B). |
-| `src/features/map/` | Apresentação cartográfica com MapLibre GL JS; não contém regras de simulação paranormal (Etapa 3B). |
+| `src/features/map/` | Apresentação cartográfica com MapLibre GL JS; mapa geoespacial 3D/inclinado como palco principal, sem regras de simulação paranormal (Etapa 3B). |
 | `src/features/camera/` | Integração com câmera e composição de aparições, prevista para v0.2. |
 | `src/data/entities/` | Catálogo estático e metadados das entidades disponíveis no jogo (previsto para evolução futura). |
 | `src/components/ui/` | Componentes locais reutilizáveis adicionados seletivamente via shadcn/ui (`button.tsx`, `card.tsx`, `badge.tsx`, `separator.tsx`), sem regras de gameplay. |
@@ -94,7 +95,7 @@ A estrutura é evolutiva. Criar diretórios e módulos somente quando houver có
 | `tests/` | Testes unitários, de componentes e de ponta a ponta. |
 | `docs/` | Especificações e decisões técnicas do projeto. |
 
-A lógica de simulação não deve importar componentes React, arquivos de imagem, MapLibre, provedores OSM ou APIs do navegador. A localização é fornecida por um adaptador e normalizada antes de chegar ao domínio. O contexto geográfico é consumido por uma camada própria; a apresentação MapLibre recebe dados normalizados. O radar paranormal e o mapa geográfico são componentes conceitualmente independentes.
+A lógica de simulação não deve importar componentes React, arquivos de imagem, MapLibre, provedores OSM ou APIs do navegador. A localização é fornecida por um adaptador e normalizada antes de chegar ao domínio. O contexto geográfico é consumido por uma camada própria; a apresentação MapLibre recebe dados normalizados. O mapa geoespacial 3D é a superfície principal da exploração e o radar paranormal é um instrumento complementar; permanecem componentes e modelos conceitualmente independentes. A direção visual e seus limites estão descritos em [EXPLORATION_MAP_UX.md](EXPLORATION_MAP_UX.md).
 
 ## 3. Organização dos recursos visuais das entidades
 
