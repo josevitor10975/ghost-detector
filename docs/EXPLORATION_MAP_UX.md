@@ -103,12 +103,13 @@ Qualquer necessidade de atualização contínua da posição deve ser proposta c
 - Não há navegação, rastreamento contínuo nem orientação de deslocamento.
 - Testes, lint e build passam; decisões e evidências são registradas no Implementation Log.
 
-## 9. Decisões que ainda exigem validação
-A direção de produto (mapa 3D como palco principal + radar complementar) está definida. Permanecem decisões técnicas de implementação:
-1. Provider de tiles/estilo e endpoint de dados geográficos.
-2. Estratégia de consulta, área inicial, cache em memória e limites de atualização.
-3. Estilo cartográfico e grau de inclinação/extrusão que funcionem em dispositivos móveis.
-4. Representação visual exata da incerteza de localização.
-5. Como o radar complementar será disposto no mobile e desktop, a validar por protótipo sem alterar as responsabilidades técnicas.
+## 9. Decisões aplicadas na Etapa 3B e validações pendentes
 
-Essas decisões devem ser propostas com justificativa e sem adicionar serviços pagos ou dependências não aprovadas.
+Implementação entregue na Etapa 3B (todas configuráveis/reversíveis):
+1. **Provider de tiles/estilo e dados:** OpenFreeMap Dark (`VITE_MAP_STYLE_URL`, com estilização Dark Scientific Instrument e camada `fill-extrusion` 3D sobre `openmaptiles/building`) + Overpass API (`VITE_OVERPASS_ENDPOINT`) por adaptador `GeographicDataProvider`.
+2. **Estratégia de consulta e cache:** consulta única sob demanda ao iniciar investigação com localização real (`source === 'device'`), raio de 180 m, arredondamento para 4 casas decimais (~11 m), cache em memória por 10 min e deduplicação em andamento; zero consultas externas em modo simulado.
+3. **Perspectiva e extrusão 3D:** câmera inicial em `zoom: 17.1`, `pitch: 54°` e `bearing: -18°`, com controle rápido `3D / 2D` e `Recentralizar` respeitando `prefers-reduced-motion`.
+4. **Representação da incerteza e modo simulado:** círculo de incerteza proporcional a `coords.accuracy` para localização do dispositivo; estado honesto `"Modo simulado — sem posição real"` quando degradado, com pré-visualização 3D demonstrativa estritamente opt-in e marcada como `"não é sua localização real"`.
+5. **Radar complementar:** módulo recolhível (`Recolher` / `Expandir`, expandido por padrão) integrado na coluna de instrumentos no desktop e logo abaixo dos controles principais no mobile, desacoplado do MapLibre.
+
+Permanecem para validação em ambiente real de produção (HTTPS no Render): inspeção visual em dispositivo móvel real com WebGL e GPS físico, e avaliação de provedor com SLA caso o tráfego cresça.

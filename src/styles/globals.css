@@ -114,6 +114,16 @@
   --radar-critical-fill-alert: rgba(240, 82, 82, 0.17);
   --radar-critical-stroke: rgba(240, 82, 82, 0.45);
 
+  /* 3D geospatial cartographic tokens (Dark Scientific Instrument map layer) */
+  --map-building-low: #141d17;
+  --map-building-mid: #1b2820;
+  --map-building-tall: #24362b;
+  --map-road-minor: #1d2a22;
+  --map-road-major: #2d4135;
+  --map-park-fill: #0e1d14;
+  --map-water-fill: #0a1417;
+  --map-grid-line: rgba(36, 51, 41, 0.42);
+
   /* Subtle functional atmospheric illumination (low opacity, non-neon) */
   --ambient-canvas-glow: radial-gradient(
     ellipse 64% 42% at 50% 0%,

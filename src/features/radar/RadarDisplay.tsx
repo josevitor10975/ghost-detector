@@ -11,6 +11,7 @@ export interface RadarDisplayProps {
   maxEntities: number;
   hasCriticalSignal: boolean;
   locationSource?: LocationSource | null;
+  compact?: boolean;
 }
 
 const VIEWBOX_SIZE = 340;
@@ -37,6 +38,7 @@ export function RadarDisplay({
   maxEntities,
   hasCriticalSignal,
   locationSource = null,
+  compact = false,
 }: RadarDisplayProps) {
   const visibleSignals = signals.filter((signal) => signal.visible);
   const criticalRingRadius = (criticalDistanceMeters / detectionRadiusMeters) * RADAR_RADIUS;
@@ -52,12 +54,16 @@ export function RadarDisplay({
     : 'Radar em espera. Inicie uma investigação para acompanhar sinais simulados.';
 
   return (
-    <section className="flex flex-col items-center gap-4" aria-label="Visor do radar">
+    <section
+      className={cn('flex flex-col items-center', compact ? 'gap-2.5' : 'gap-4')}
+      aria-label="Visor do radar"
+    >
       <div className="relative flex w-full items-center justify-center">
         {/* Subtle functional atmospheric halo behind the circular instrument well */}
         <div
           className={cn(
-            'radar-stage-halo pointer-events-none absolute inset-0 mx-auto aspect-square w-full max-w-[360px] transition-opacity duration-500 lg:max-w-[468px]',
+            'radar-stage-halo pointer-events-none absolute inset-0 mx-auto aspect-square w-full transition-opacity duration-500',
+            compact ? 'max-w-[244px]' : 'max-w-[360px] lg:max-w-[468px]',
             hasCriticalSignal
               ? 'radar-stage-halo--critical opacity-100'
               : isActive
@@ -68,7 +74,10 @@ export function RadarDisplay({
         />
 
         <svg
-          className="radar-svg relative block aspect-square w-full max-w-[320px] lg:max-w-[420px]"
+          className={cn(
+            'radar-svg relative block aspect-square w-full',
+            compact ? 'max-w-[224px] lg:max-w-[240px]' : 'max-w-[320px] lg:max-w-[420px]',
+          )}
           viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}
           role="img"
           aria-label={ariaLabel}
@@ -244,7 +253,10 @@ export function RadarDisplay({
       </div>
 
       <div
-        className="flex w-full max-w-[320px] items-center justify-between text-xs text-muted-foreground tabular-nums lg:max-w-[420px]"
+        className={cn(
+          'flex w-full items-center justify-between text-xs text-muted-foreground tabular-nums',
+          compact ? 'max-w-[260px]' : 'max-w-[320px] lg:max-w-[420px]',
+        )}
         aria-hidden="true"
       >
         <div className="flex items-center gap-4">

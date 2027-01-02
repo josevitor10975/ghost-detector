@@ -83,8 +83,8 @@ A estrutura é evolutiva. Criar diretórios e módulos somente quando houver có
 | `src/features/radar/` | Radar SVG autoral, indicadores de direção, distância, intensidade e alerta de manifestação/Game Over. |
 | `src/features/exploration/` | Fluxo de início, acompanhamento e encerramento de investigações. |
 | `src/features/location/` | Contrato normalizado de localização (`location.ts`: validação, códigos de erro e fallback simulado) e adaptador isolado da Geolocation API (`geolocationAdapter.ts`, aquisição pontual via `getCurrentPosition`), sem expor APIs do browser ao domínio. |
-| `src/features/geography/` | Contratos de elementos geográficos, adaptador de provedor OSM/Overpass compatível e normalização/classificação de ruas, edifícios, parques e POIs (Etapa 3B). |
-| `src/features/map/` | Apresentação cartográfica com MapLibre GL JS; mapa geoespacial 3D/inclinado como palco principal, sem regras de simulação paranormal (Etapa 3B). |
+| `src/features/geography/` | Contratos de elementos geográficos e matemática espacial (`geography.ts`), Location Context Engine (`contextEngine.ts`), adaptador substituível da Overpass API (`overpassAdapter.ts`) e hook `useGeographicContext.ts`. |
+| `src/features/map/` | Apresentação cartográfica 3D com MapLibre GL JS (`ExplorationMap.tsx`, `ExplorationMap.css`, `mapConfig.ts`, `mapStyle.ts`, `maplibreClient.ts`) e painel de contexto urbano real (`GeographicContextPanel.tsx`), sem regras de simulação paranormal. |
 | `src/features/camera/` | Integração com câmera e composição de aparições, prevista para v0.2. |
 | `src/data/entities/` | Catálogo estático e metadados das entidades disponíveis no jogo (previsto para evolução futura). |
 | `src/components/ui/` | Componentes locais reutilizáveis adicionados seletivamente via shadcn/ui (`button.tsx`, `card.tsx`, `badge.tsx`, `separator.tsx`), sem regras de gameplay. |

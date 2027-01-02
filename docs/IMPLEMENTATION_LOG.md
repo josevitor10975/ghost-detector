@@ -694,3 +694,95 @@ Atualizar a documentação antes da implementação para registrar a nova direç
 - Esta é uma atualização documental e uma decisão de direção de produto; não implementa MapLibre, OSM, Overpass, novos componentes ou dependências.
 - Não altera a Etapa 3A nem as regras de simulação, manifestação, áudio ou Game Over.
 - Validação de CI/build e revisão técnica da implementação não se aplicam a esta alteração documental; o CI do commit deverá ser acompanhado após o push.
+
+
+## 2027-01-02 — Etapa 3B: Contexto geográfico OpenStreetMap e Exploração Geoespacial 3D
+
+### Objetivo
+Integrar dados geográficos reais do OpenStreetMap (via adaptador substituível da Overpass API e Location Context Engine) e transformar a interface principal de exploração em um mapa geoespacial 3D/inclinado renderizado com MapLibre GL JS (com extrusão de edifícios 3D, posição de referência honesta com círculo de incerteza e sobreposições ficcionais para os sinais simulados), preservando integralmente o radar circular como instrumento complementar e sem alterar simulação, manifestação, áudio ou Game Over.
+
+### Implementado
+- **Camada de geografia e Location Context Engine (`src/features/geography/`):**
+  - `geography.ts`: contratos internos normalizados (`GeographicCategory`, `GeographicFeature`, `GeographicContextSummary`, `GeographicQueryResult`, `GeographicDataProvider`), limites de raio (`60–250 m`, padrão `180 m`), arredondamento de privacidade (`4` casas decimais, `~11 m`), distância Haversine e projeção de polígonos/deslocamentos espaciais para camadas visuais.
+  - `contextEngine.ts`: classificação neutra de tags OSM (`road`, `building`, `park`, `poi`), extração opcional de altura (`height` / `building:levels`), deduplicação por ID OSM e por nome de via (mantendo o segmento mais próximo), detecção de dados vazios (`empty`), parciais (`partial` por `remark` ou elementos incompletos) e inválidos (`invalid_response`), sem jamais fabricar dados nem associar locais reais a atividade paranormal.
+  - `overpassAdapter.ts`: adaptador substituível da Overpass API (`VITE_OVERPASS_ENDPOINT`, padrão `https://overpass-api.de/api/interpreter`) com consulta única balanceada por categoria (35 vias, 20 áreas verdes, 25 POIs nomeados e 40 edifícios), `[timeout:8][maxsize:2097152]`, timeout via `AbortController`, cache em memória por célula arredondada (TTL 10 min, máx. 20 entradas), deduplicação de requisições em andamento, bloqueio de chamadas externas quando `location.source === 'simulated'` e classificação explícita de HTTP 429, 504/408, 5xx, JSON inválido e erro de rede.
+  - `useGeographicContext.ts`: hook fino que dispara a consulta geográfica apenas durante investigações ativas com localização real (`source === 'device'`) e cancela requisições em andamento ao encerrar ou desmontar.
+- **Camada de mapa 3D (`src/features/map/`):**
+  - `mapConfig.ts`: configuração de estilo/câmera (`zoom: 17.1`, `pitch3d: 54°`, `bearing: -18°`), URL configurável (`VITE_MAP_STYLE_URL`, padrão `https://tiles.openfreemap.org/styles/dark`) e geradores GeoJSON puros e testáveis para referência/círculo de incerteza do jogador, destaques neutros de POIs/parques reais OSM e zonas aproximadas de interferência para sinais simulados.
+  - `mapStyle.ts`: ajuste da paleta Dark Scientific Instrument a partir dos tokens CSS (`globals.css`), camada `fill-extrusion` 3D de edifícios (`gd-buildings-3d` sobre `openmaptiles/building` com `render_height` e `render_min_height`, posicionada abaixo dos rótulos de ruas) e camadas GeoJSON separadas por domínio visual.
+  - `maplibreClient.ts`: carregamento lazy de `maplibre-gl` (chunk assíncrono separado), detecção segura de WebGL sem ruído em `jsdom` e configuração explícita de `setWorkerUrl` compatível com Vite.
+  - `ExplorationMap.tsx` + `ExplorationMap.css`: palco principal 3D com controles não-navegacionais (`3D/2D`, `Recentralizar`, `Zoom +/-`), respeito a `prefers-reduced-motion`, legenda separando `Sinais simulados (ficção)` de `Elementos urbanos reais (OSM)`, atribuição persistente `OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors (ODbL)`, estados explícitos de espera, aquisição, modo simulado sem posição real (com pré-visualização demonstrativa 3D estritamente opt-in e sinalizada como `"não é sua localização real"`) e fallback não-bloqueante em caso de falha de WebGL/tiles.
+  - `GeographicContextPanel.tsx`: painel neutro de contexto urbano real (contagem por categoria e elementos nomeados mais próximos com distância factual aproximada), sem sugestões de acesso público/segurança ou associações paranormais.
+- **Nova composição de exploração (`src/app/App.tsx`, `src/features/radar/RadarDisplay.tsx`, `src/styles/globals.css`):**
+  - Mapa 3D promovido a superfície principal da exploração (mobile e desktop em 2 colunas), com telemetria, controles imediatos e **Radar complementar** recolhível (`compact`) mantendo integralmente os fluxos de manifestação, áudio e Game Over.
+- **Testes automatizados (`57` testes em `6` arquivos):** adicionados `tests/unit/geography.test.ts` (9 testes), `tests/unit/mapOverlays.test.ts` (4 testes) e ampliado `tests/components/App.test.tsx` (6 testes).
+
+### Dependências adicionadas
+- `maplibre-gl` (`^6.23.1`, licença BSD-3-Clause) — renderização vetorial WebGL 3D/inclinada aprovada em arquitetura.
+
+### Arquivos criados
+- `src/features/geography/geography.ts`
+- `src/features/geography/contextEngine.ts`
+- `src/features/geography/overpassAdapter.ts`
+- `src/features/geography/useGeographicContext.ts`
+- `src/features/map/mapConfig.ts`
+- `src/features/map/mapStyle.ts`
+- `src/features/map/maplibreClient.ts`
+- `src/features/map/ExplorationMap.tsx`
+- `src/features/map/ExplorationMap.css`
+- `src/features/map/GeographicContextPanel.tsx`
+- `tests/unit/geography.test.ts`
+- `tests/unit/mapOverlays.test.ts`
+
+### Arquivos modificados
+- `package.json`
+- `package-lock.json`
+- `vite.config.ts`
+- `src/styles/globals.css`
+- `src/features/radar/RadarDisplay.tsx`
+- `src/app/App.tsx`
+- `tests/components/App.test.tsx`
+- `README.md`
+- `docs/GEOLOCATION_AND_MAPS.md`
+- `docs/EXPLORATION_MAP_UX.md`
+- `docs/PROJECT_STRUCTURE.md`
+- `docs/IMPLEMENTATION_LOG.md`
+
+### Arquivos removidos
+- Nenhum.
+
+### Decisões técnicas
+- **Tiles/estilo `OpenFreeMap` (`https://tiles.openfreemap.org/styles/dark`, substituível via `VITE_MAP_STYLE_URL`):** open-source (MIT / OpenMapTiles CC-BY / OpenStreetMap ODbL), sem API key, sem cookies e com camada vetorial `building` (`render_height`, `render_min_height`) para extrusão 3D; instância pública sem SLA, facilmente substituível por instância própria ou provedor comercial.
+- **Dados geográficos `Overpass API` (`https://overpass-api.de/api/interpreter`, substituível via `VITE_OVERPASS_ENDPOINT`):** consulta única limitada (`180 m`, `[timeout:8][maxsize:2097152]`), coordenadas arredondadas para 4 casas decimais (~11 m), cache em memória por 10 min e deduplicação em andamento; instância pública sem SLA.
+- **Integridade espacial preservada:** mantido o limiar de `150 m` e aquisição pontual da Etapa 3A; círculo de incerteza proporcional a `coords.accuracy` para localização real; modo simulado nunca envia `(0, 0)` para Overpass nem finge GPS real (oferecendo apenas pré-visualização 3D demonstrativa opt-in explicitamente identificada).
+- **Separação estrita de camadas:** `src/features/entities/` e `src/features/radar/` permanecem 100% livres de imports de `maplibre-gl`, `geography/` e `map/`, e não há uso de `watchPosition` em `src/`.
+- **Carregamento lazy do MapLibre:** isola o chunk WebGL (~278 kB gzip) do bundle inicial da aplicação (~109 kB gzip) e evita erros de inicialização em ambientes sem WebGL.
+
+### Validação
+- `npm ci`: PASS (551 pacotes instalados de forma limpa a partir de `package-lock.json`)
+- Format: PASS (`npm run format:check`)
+- Lint: PASS (`npm run lint` — 0 erros, 0 warnings)
+- Testes: PASS (`npm test` — 6 arquivos, 57 testes aprovados em 4.76s: `simulation.test.ts` 22, `geolocation.test.ts` 13, `geography.test.ts` 9, `mapOverlays.test.ts` 4, `manifestationAudio.test.ts` 3, `App.test.tsx` 6)
+- Build: PASS (`npm run build` — `tsc --noEmit` + `vite build`, 2418 módulos, chunks separados de `maplibre-gl` e `maplibre-gl-worker`)
+- Auditoria de arquitetura: PASS (`ENTITIES PURE`, `RADAR PURE`, `NO WATCHPOSITION`)
+- Verificação visual no navegador (`1280×800` desktop e `390×844` mobile via `vite preview`): PASS para composição responsiva, zero overflow horizontal, espaçamento mobile sem sobreposição nos estados do mapa, toggle do radar complementar, transição para fallback simulado, modo demonstrativo e encerramento limpo. Observação factual: o proxy do navegador sandbox bloqueou o chunk `/assets/maplibre-gl-*.js` com HTTP 403 (enquanto `vite preview` respondeu `200 OK` diretamente), exercitando e validando o estado de degradação `"Mapa 3D indisponível neste ambiente"` sem bloquear o radar; a renderização WebGL 3D ao vivo com tiles OpenFreeMap deverá ser conferida também na URL HTTPS pública do Render após o deploy.
+- E2E: NOT RUN (Playwright reservado para etapa posterior)
+
+### Limitações e pendências
+- Endpoints públicos comunitários (`OpenFreeMap` e `overpass-api.de`) não oferecem SLA; monitorar disponibilidade e avaliar instância dedicada/self-hosted caso o tráfego cresça.
+- A visualização WebGL 3D com tiles remotos e GPS real (`<= 150 m`) deve ser conferida em dispositivo móvel real na URL HTTPS publicada no Render.
+- Persistência local (Dexie.js/IndexedDB + backup JSON), PWA (`vite-plugin-pwa`) e testes E2E (Playwright) permanecem para etapas posteriores.
+
+### Documentação
+- `README.md`
+- `docs/GEOLOCATION_AND_MAPS.md`
+- `docs/EXPLORATION_MAP_UX.md`
+- `docs/PROJECT_STRUCTURE.md`
+- `docs/IMPLEMENTATION_LOG.md`
+
+### Commit
+- SHA: registrado no histórico da branch `main` no commit desta entrega.
+- Mensagem: `feat: implement 3d geospatial exploration map and osm context`
+
+### Deploy
+- NOT CHECKED (aguarda conclusão do CI no GitHub Actions e publicação automática no Render).

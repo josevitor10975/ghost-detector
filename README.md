@@ -9,9 +9,9 @@
 ## Status do projeto
 
 - **Versão:** 0.1.0 em desenvolvimento.
-- **Etapa concluída:** Etapa 3A — adaptador isolado da Browser Geolocation API (`getCurrentPosition`), validação de coordenadas/precisão, tratamento de erros, fallback simulado explícito e integração desacoplada ao fluxo de investigação.
-- **Próxima etapa:** Etapa 3B — contexto geográfico real e mapa interativo com dados OpenStreetMap e MapLibre GL JS. Persistência local (Dexie.js) e PWA permanecem em etapas posteriores.
-- **Plataforma-alvo:** navegadores móveis; mapa interativo e contexto geográfico fazem parte da evolução da v0.1. Suporte PWA permanece planejado para etapa posterior.
+- **Etapa concluída:** Etapa 3B — contexto geográfico real (OpenStreetMap via adaptador Overpass + Location Context Engine) e nova interface de exploração geoespacial 3D com MapLibre GL JS (`OpenFreeMap` + extrusão 3D de edifícios), preservando o radar circular como instrumento complementar.
+- **Próxima etapa:** persistência local resumida (Dexie.js/IndexedDB + backup JSON) e suporte PWA (`vite-plugin-pwa`).
+- **Plataforma-alvo:** navegadores móveis e desktop; mapa geoespacial 3D e contexto geográfico implementados na v0.1. Suporte PWA permanece planejado para etapa posterior.
 - **Repositório:** https://github.com/josevitor10975/ghost-detector
 
 **Documentação:** [Especificação do MVP](docs/MVP_SPECIFICATION.md) · [Geolocalização e mapas](docs/GEOLOCATION_AND_MAPS.md) · [Conceito de UX do mapa 3D](docs/EXPLORATION_MAP_UX.md) · [Estrutura do projeto](docs/PROJECT_STRUCTURE.md) · [Doc Review e Tech Review](docs/REVIEW.md) · [Implementation Log](docs/IMPLEMENTATION_LOG.md)
@@ -29,13 +29,13 @@ Ciclo pretendido da v0.1:
 5. Encontrar comportamentos variáveis e possíveis desaparecimentos.
 6. Poder ocorrer uma manifestação condicional, seguida de efeito sonoro e Game Over.
 
-A direção visual aprovada para a Etapa 3B é um mapa geoespacial 3D como palco principal da exploração, com ruas, cruzamentos e edifícios reais; o radar paranormal permanece como instrumento complementar para intensidade, direção relativa e estado dos sinais. O mapa não é navegador GPS, não fornece roteamento e não determina segurança ou acesso aos locais. Consulte [EXPLORATION_MAP_UX.md](docs/EXPLORATION_MAP_UX.md) para o conceito de UX. Câmera, sobreposição de aparições em vídeo e AR estão adiadas para versões futuras, fora da v0.1.
+A exploração geoespacial 3D da Etapa 3B utiliza um mapa inclinado com MapLibre GL JS como palco principal da investigação, apresentando ruas, cruzamentos e edifícios reais (com extrusão 3D quando o estilo/tiles oferecem altura); o radar paranormal permanece como instrumento complementar para intensidade, direção relativa e estado dos sinais. O mapa não é navegador GPS, não fornece roteamento e não determina segurança ou acesso aos locais. Consulte [EXPLORATION_MAP_UX.md](docs/EXPLORATION_MAP_UX.md) para o conceito de UX. Câmera, sobreposição de aparições em vídeo e AR estão adiadas para versões futuras, fora da v0.1.
 
 ## Escopo da v0.1
 
 ### Incluído
 
-- Interface mobile-first e responsiva (**Dark Scientific Instrument**, com composição em 2 colunas no desktop).
+- Interface mobile-first e responsiva (**Dark Scientific Instrument**, com mapa 3D como palco principal e painel de instrumentos/radar complementar).
 - Radar abstrato com sinais simulados.
 - Até três entidades/sinais simultâneos.
 - Raio virtual de geração de 100 m.
@@ -43,7 +43,7 @@ A direção visual aprovada para a Etapa 3B é um mapa geoespacial 3D como palco
 - Comportamentos variáveis das entidades e intensidade do sinal.
 - Geolocation API para localização aproximada, quando autorizada e disponível.
 - Contexto geográfico real: ruas, edifícios, parques e pontos de interesse obtidos de dados geográficos abertos.
-- Mapa interativo independente do radar paranormal.
+- Mapa interativo 3D independente do radar paranormal.
 - Modo simulado como fallback, sem bloquear a experiência.
 - Manifestação na própria interface, Game Over condicional e efeito sonoro.
 - Preferências e histórico resumido de investigações armazenados localmente com Dexie.js/IndexedDB.
@@ -82,7 +82,9 @@ A proximidade crítica não provoca Game Over automaticamente. A manifestação 
 | Desenvolvimento/build | Vite 6 | Servidor local e compilação |
 | Estilização | Tailwind CSS v4 (`@tailwindcss/vite`) + CSS3 | Tema **Dark Scientific Instrument** com tokens semânticos centralizados, gradientes funcionais sutis e responsividade |
 | Design system | shadcn/ui (`radix-nova`) + Lucide React | Componentes locais seletivos (`Button`, `Card`, `Badge`, `Separator`) e ícones simples |
-| Radar | SVG + CSS | Representação visual autoral dos sinais e da manifestação |
+| Mapa geoespacial 3D | MapLibre GL JS + OpenFreeMap (OpenMapTiles) | Renderização 3D/inclinada de ruas, quadras e edifícios extrudados com estilo escuro configurável (`VITE_MAP_STYLE_URL`) e atribuição OSM |
+| Contexto geográfico | OpenStreetMap + Overpass API (adaptador substituível) | Consulta pontual limitada (180 m), normalização via Location Context Engine, cache em memória e proteção contra falhas |
+| Radar | SVG + CSS | Instrumento complementar autoral para sinais simulados, zona crítica e manifestação |
 | Localização | Browser Geolocation API (`getCurrentPosition`) | Aquisição pontual aproximada, validação de coordenadas/precisão e fallback simulado |
 | Áudio | Web Audio API | Efeito sonoro curto e opcional na manifestação |
 | Testes | Vitest + React Testing Library | Testes unitários e de componentes |
@@ -92,16 +94,13 @@ A proximidade crítica não provoca Game Over automaticamente. A manifestação 
 
 | Tecnologia | Responsabilidade |
 |---|---|
-| OpenStreetMap | Dados geográficos de ruas, edifícios, parques e pontos de interesse |
-| Overpass API ou provedor compatível | Consultas geográficas por área e categorias de elementos OSM; provedor final sujeito a avaliação de limites/termos |
-| MapLibre GL JS | Renderização do mapa interativo e camadas visuais; mapa independente do radar paranormal |
 | Dexie.js + IndexedDB | Preferências e histórico resumido local |
 | vite-plugin-pwa | Manifesto, instalação e cache do app shell |
 | Playwright | Testes E2E dos fluxos críticos |
-| GitHub Actions | CI: lint, testes e build |
-| Render | Hospedagem estática via HTTPS |
+| GitHub Actions | CI: lint, testes e build (já ativo na branch `main`) |
+| Render | Hospedagem estática via HTTPS (já ativo na branch `main`) |
 
-OpenStreetMap, um provedor de consulta de dados compatível e MapLibre GL JS passam a fazer parte da direção técnica aprovada para o contexto geográfico da v0.1. A escolha de endpoint/provedor de tiles e consultas de produção ainda exige avaliação de políticas, limites, atribuição, disponibilidade e custos; não assumir que os servidores públicos comunitários oferecem SLA. Leaflet não está selecionado. MediaDevices API e bibliotecas de AR permanecem fora do escopo atual. DeviceOrientation API é opcional e não deve ser necessária para o radar funcionar. Consulte [GEOLOCATION_AND_MAPS.md](docs/GEOLOCATION_AND_MAPS.md) para os contratos, limites e decisões pendentes.
+A camada cartográfica e o adaptador Overpass utilizam endpoints públicos comunitários (`OpenFreeMap` e `overpass-api.de`) sem chave de API, sem cookies e sem SLA garantido, ambos isolados atrás de configuração (`VITE_MAP_STYLE_URL` e `VITE_OVERPASS_ENDPOINT`) para substituição simples por self-hosting ou provedor dedicado caso o volume cresça. Leaflet não está selecionado. MediaDevices API e bibliotecas de AR permanecem fora do escopo atual. DeviceOrientation API é opcional e não deve ser necessária para o radar funcionar. Consulte [GEOLOCATION_AND_MAPS.md](docs/GEOLOCATION_AND_MAPS.md) para os contratos, limites, políticas e decisões pendentes.
 
 ### Linguagens
 

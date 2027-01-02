@@ -153,11 +153,15 @@ Fora do escopo:
 - A interface não orienta deslocamentos inseguros nem presume acesso público.
 - Testes, lint e build passam; implementação e decisões são registradas no Implementation Log.
 
-## 10. Decisões ainda abertas
+## 10. Decisões implementadas na Etapa 3B e itens ainda abertos
 
-1. Qual provedor de tiles e endpoint Overpass/alternativo será usado em produção (não escolher por conveniência sem conferir limites/termos).
-2. Qual raio/bounding box inicial de consulta e política de atualização/cache serão adotados, após considerar desempenho e privacidade.
-3. Como o radar complementar será disposto no mobile/desktop (painel compacto, módulo recolhível ou sobreposição responsiva), validando protótipo dentro da direção já aprovada.
-4. Qual limiar de precisão será considerado aceitável para cada comportamento que dependa de distância real.
+### Decisões técnicas adotadas na Etapa 3B (reversíveis via configuração/adaptador)
+1. **Tiles e estilo vetorial:** `OpenFreeMap` (`https://tiles.openfreemap.org/styles/dark`, substituível via `VITE_MAP_STYLE_URL`). Open-source (MIT / OpenMapTiles CC-BY / OpenStreetMap ODbL), sem chave de API, sem cookies e com camada vetorial `building` (`render_height`, `render_min_height`) usada para extrusão 3D (`fill-extrusion`). Instância pública **sem garantia de SLA**.
+2. **Endpoint de dados geográficos:** `Overpass API` (`https://overpass-api.de/api/interpreter`, substituível via `VITE_OVERPASS_ENDPOINT`) atrás da interface `GeographicDataProvider`. Consulta única por investigação real (`source === 'device'`), com raio padrão de **180 m** (clamped entre 60 m e 250 m), `[timeout:8][maxsize:2097152]`, limites balanceados por categoria (35 vias, 20 áreas verdes, 25 POIs nomeados e 40 edifícios), coordenadas arredondadas para 4 casas decimais (~11 m) para minimização de privacidade, cache em memória por célula (TTL 10 min, máximo 20 entradas) e deduplicação de requisições em andamento. Instância pública **sem garantia de SLA**.
+3. **Disposição do radar complementar:** painel lateral direito no desktop e módulo recolhível (`Recolher` / `Expandir`, aberto por padrão) abaixo das leituras no mobile, mantendo `RadarDisplay` completamente desacoplado de MapLibre e `geography/`.
+4. **Limiar de precisão mantido:** `maxAccuracyMeters = 150 m` (Etapa 3A) preservado sem relaxamento; localizações reais exibem círculo de incerteza proporcional a `coords.accuracy` no mapa 3D.
 
-Esses pontos não impedem a Etapa 3A. Na Etapa 3B, respeitar a direção de produto já aprovada em [EXPLORATION_MAP_UX.md](EXPLORATION_MAP_UX.md); não decidir arbitrariamente provider, limites de consulta ou limiar de precisão. Propor opções técnicas justificadas e registrar a decisão necessária.
+### Decisões ainda abertas para evolução futura
+1. **Infraestrutura com SLA em escala:** caso o volume de usuários cresça além do uso moderado aceitável nos servidores comunitários, avaliar instância dedicada/self-hosted de OpenFreeMap (PMTiles/Btrfs) e instância própria ou provedor comercial de Overpass, sem necessidade de reescrever o domínio.
+2. **Eventual calibração futura do limiar de precisão (`150 m`)** caso futuras mecânicas passem a depender de distância física real.
+3. **Atualização de posição durante deslocamento** permanece deliberadamente fora da Etapa 3B e exige decisão separada de privacidade, bateria e ciclo de vida.

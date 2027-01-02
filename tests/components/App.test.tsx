@@ -5,6 +5,11 @@ import {
   DEFAULT_SIMULATION_CONFIG,
   type SimulationConfig,
 } from '../../src/features/entities/domain/entity';
+import { createEmptyGeographicSummary } from '../../src/features/geography/contextEngine';
+import type {
+  GeographicDataProvider,
+  GeographicQueryResult,
+} from '../../src/features/geography/geography';
 import type { LocationProvider } from '../../src/features/location/geolocationAdapter';
 import {
   createSimulatedFallbackResult,
@@ -42,6 +47,83 @@ function makeLocationMock(result?: LocationAcquisitionResult): LocationProvider 
   };
 }
 
+function makeGeographyMock(result?: Partial<GeographicQueryResult>): GeographicDataProvider {
+  const features = result?.features ?? [
+    {
+      id: 'way/101',
+      osmId: '101',
+      osmType: 'way' as const,
+      category: 'road' as const,
+      subcategory: 'pedestrian',
+      name: 'Rua XV de Novembro',
+      center: { latitude: -23.5504, longitude: -46.6333 },
+      distanceMeters: 14,
+      heightMeters: null,
+    },
+    {
+      id: 'way/201',
+      osmId: '201',
+      osmType: 'way' as const,
+      category: 'building' as const,
+      subcategory: 'commercial',
+      name: null,
+      center: { latitude: -23.5507, longitude: -46.6331 },
+      distanceMeters: 26,
+      heightMeters: 22,
+    },
+    {
+      id: 'way/301',
+      osmId: '301',
+      osmType: 'way' as const,
+      category: 'park' as const,
+      subcategory: 'park',
+      name: 'Praça da Sé',
+      center: { latitude: -23.5503, longitude: -46.6335 },
+      distanceMeters: 31,
+      heightMeters: null,
+    },
+    {
+      id: 'node/401',
+      osmId: '401',
+      osmType: 'node' as const,
+      category: 'poi' as const,
+      subcategory: 'monument',
+      name: 'Marco Zero',
+      center: { latitude: -23.5506, longitude: -46.6332 },
+      distanceMeters: 16,
+      heightMeters: null,
+    },
+  ];
+
+  const defaultResult: GeographicQueryResult = {
+    status: result?.status ?? 'ready',
+    features,
+    summary: result?.summary ?? {
+      counts: { roads: 1, buildings: 1, parks: 1, pois: 1 },
+      totalFeatures: features.length,
+      nearestRoad: features[0] ?? null,
+      nearestPark: features[2] ?? null,
+      highlightedFeatures: features.filter((item) => Boolean(item.name)),
+      queryRadiusMeters: 180,
+      providerName: 'OpenStreetMap / Overpass API',
+      attribution: '© OpenStreetMap contributors (ODbL)',
+      fetchedAt: 10_000,
+      hasPartialData: result?.status === 'partial',
+      partialNotice:
+        result?.status === 'partial' ? 'O provedor geográfico retornou dados parciais.' : null,
+    },
+    errorCode: result?.errorCode ?? null,
+    message: result?.message ?? 'Contexto urbano real carregado (4 elementos OSM).',
+    fromCache: result?.fromCache ?? false,
+  };
+
+  return {
+    providerName: 'OpenStreetMap / Overpass API',
+    attribution: '© OpenStreetMap contributors (ODbL)',
+    fetchNearbyContext: vi.fn(async () => defaultResult),
+  };
+}
+
 /**
  * Deterministic RNG sequence that spawns 1 approaching entity just outside the critical zone
  * and succeeds on manifestation once it crosses <= 8 m.
@@ -59,10 +141,6 @@ function makeManifestationFlowOptions(
     manifestationProbability: 1,
   };
 
-  // Spawn sequence:
-  // initialCount: 0.9 (>= 0.55 => 1 entity)
-  // angle: 0 (North), distance: 0.5 (9 m), behavior: 0.9 ('approaching'), lifetime: 0.9, phase: 0, heading: 0, speed: 0.9 (~2.1 m/s)
-  // Tick sequence: vanish roll (0.5), manifestation roll (0.05 < 1 => manifests!)
   const values = [0.9, 0, 0.5, 0.9, 0.9, 0, 0, 0.9];
   let idx = 0;
   const rng = () => {
@@ -99,39 +177,67 @@ function makeManifestationFlowOptions(
   };
 }
 
-describe('App — v0.1 mobile-first radar, geolocation, manifestation, Game Over, and audio', () => {
+describe('App — 3D exploration map, OSM context, complementary radar, geolocation, and Game Over', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it('renders standby radar, simulation notice, and safety guidance without requesting location on load', () => {
+  it('renders standby 3D map, complementary radar, and safety guidance without requesting location or OSM on load', () => {
     const locationProvider = makeLocationMock();
-    render(<App investigationOptions={{ locationProvider }} />);
+    const geographicProvider = makeGeographyMock();
+    render(
+      <App
+        investigationOptions={{ locationProvider }}
+        geographicOptions={{ provider: geographicProvider }}
+      />,
+    );
 
     expect(screen.getByRole('heading', { level: 1, name: 'Ghost Detector' })).toBeInTheDocument();
     expect(screen.getByTestId('investigation-status')).toHaveTextContent('Pronto');
+    expect(screen.getByTestId('exploration-map')).toHaveAttribute('data-map-mode', 'standby');
+    expect(screen.getByTestId('map-standby-state')).toBeInTheDocument();
+    expect(screen.getByTestId('map-attribution')).toHaveTextContent(/OpenStreetMap/i);
     expect(screen.getByRole('button', { name: 'Iniciar investigação' })).toBeInTheDocument();
     expect(screen.getByText(/Simulação fictícia:/i)).toBeInTheDocument();
     expect(screen.getByText(/pare em um local seguro/i)).toBeInTheDocument();
     expect(screen.queryAllByTestId('radar-signal-blip')).toHaveLength(0);
     expect(locationProvider.acquireLocation).not.toHaveBeenCalled();
+    expect(geographicProvider.fetchNearbyContext).not.toHaveBeenCalled();
   });
 
-  it('starts an investigation with device location, renders blips, advances over time, and stops cleanly', async () => {
+  it('starts with device location, loads real OSM context, preserves complementary radar, and stops cleanly', async () => {
     vi.useFakeTimers();
     const locationProvider = makeLocationMock();
-    render(<App investigationOptions={{ locationProvider }} />);
+    const geographicProvider = makeGeographyMock();
+    render(
+      <App
+        investigationOptions={{ locationProvider }}
+        geographicOptions={{ provider: geographicProvider }}
+      />,
+    );
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Iniciar investigação' }));
       await Promise.resolve();
+      await Promise.resolve();
     });
 
     expect(locationProvider.acquireLocation).toHaveBeenCalledTimes(1);
+    expect(geographicProvider.fetchNearbyContext).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('investigation-status')).toHaveTextContent('Ativa');
     expect(screen.getByTestId('location-source')).toHaveTextContent(
       'Localização do dispositivo (±22 m)',
     );
+    expect(screen.getByTestId('exploration-map')).toHaveAttribute('data-map-mode', 'device');
+    expect(screen.getByTestId('map-origin-badge')).toHaveTextContent(
+      /Referência do dispositivo · ±22 m/i,
+    );
+    expect(screen.getByTestId('map-geography-status')).toHaveTextContent(
+      /OSM: 1 vias · 1 edifícios · 1 áreas verdes · 1 POIs/i,
+    );
+    expect(screen.getByTestId('geographic-context-panel')).toHaveTextContent('Rua XV de Novembro');
+    expect(screen.getByTestId('geographic-context-panel')).toHaveTextContent('Praça da Sé');
+    expect(screen.getByTestId('geographic-context-panel')).toHaveTextContent('Marco Zero');
     expect(screen.queryByTestId('location-notice')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Encerrar investigação' })).toBeInTheDocument();
 
@@ -139,6 +245,12 @@ describe('App — v0.1 mobile-first radar, geolocation, manifestation, Game Over
     expect(blips.length).toBeGreaterThanOrEqual(1);
     expect(blips.length).toBeLessThanOrEqual(3);
     expect(screen.getByTestId('closest-distance').textContent).toMatch(/^~\d+ m$/);
+
+    // Complementary radar can be collapsed and re-expanded without affecting investigation state.
+    fireEvent.click(screen.getByTestId('radar-toggle-btn'));
+    expect(screen.queryAllByTestId('radar-signal-blip')).toHaveLength(0);
+    fireEvent.click(screen.getByTestId('radar-toggle-btn'));
+    expect(screen.getAllByTestId('radar-signal-blip').length).toBeGreaterThanOrEqual(1);
 
     act(() => {
       vi.advanceTimersByTime(2000);
@@ -154,25 +266,78 @@ describe('App — v0.1 mobile-first radar, geolocation, manifestation, Game Over
     expect(screen.getByTestId('location-source')).toHaveTextContent(
       'Localização solicitada ao iniciar',
     );
+    expect(screen.getByTestId('exploration-map')).toHaveAttribute('data-map-mode', 'standby');
   });
 
-  it('continues investigation in explicit simulated location mode when geolocation permission is denied', async () => {
+  it('continues in explicit simulated mode without querying OSM when geolocation is denied', async () => {
     vi.useFakeTimers();
     const deniedProvider = makeLocationMock(
       createSimulatedFallbackResult('permission_denied', 10_000),
     );
-    render(<App investigationOptions={{ locationProvider: deniedProvider }} />);
+    const geographicProvider = makeGeographyMock();
+    render(
+      <App
+        investigationOptions={{ locationProvider: deniedProvider }}
+        geographicOptions={{ provider: geographicProvider }}
+      />,
+    );
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Iniciar investigação' }));
       await Promise.resolve();
+      await Promise.resolve();
     });
 
     expect(deniedProvider.acquireLocation).toHaveBeenCalledTimes(1);
+    expect(geographicProvider.fetchNearbyContext).not.toHaveBeenCalled();
     expect(screen.getByTestId('investigation-status')).toHaveTextContent('Ativa');
     expect(screen.getByTestId('location-source')).toHaveTextContent('Localização simulada');
     expect(screen.getByTestId('location-notice')).toHaveTextContent(
       /Permissão de localização negada/i,
+    );
+    expect(screen.getByTestId('exploration-map')).toHaveAttribute('data-map-mode', 'simulated');
+    expect(screen.getByTestId('map-simulated-state')).toBeInTheDocument();
+    expect(screen.getByTestId('geography-panel-status')).toHaveTextContent('Simulado');
+    expect(screen.getAllByTestId('radar-signal-blip').length).toBeGreaterThanOrEqual(1);
+
+    // Optional demonstrative 3D preview is explicitly badged as not representing real user location.
+    fireEvent.click(screen.getByTestId('open-demo-map-btn'));
+    expect(screen.getByTestId('exploration-map')).toHaveAttribute('data-map-mode', 'demonstrative');
+    expect(screen.getByTestId('map-demo-banner')).toHaveTextContent(/não é sua localização real/i);
+  });
+
+  it('keeps investigation and radar operational when geographic provider fails or WebGL is unavailable', async () => {
+    vi.useFakeTimers();
+    const locationProvider = makeLocationMock();
+    const failingGeoProvider = makeGeographyMock({
+      status: 'error',
+      features: [],
+      summary: createEmptyGeographicSummary(),
+      errorCode: 'network_error',
+      message: 'Sem conexão com o provedor geográfico. O radar continua ativo.',
+    });
+
+    render(
+      <App
+        investigationOptions={{ locationProvider }}
+        geographicOptions={{ provider: failingGeoProvider }}
+        mapOptions={{ forceMapUnavailable: true }}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Iniciar investigação' }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId('investigation-status')).toHaveTextContent('Ativa');
+    expect(screen.getByTestId('map-geography-status')).toHaveTextContent(
+      /Contexto OSM indisponível/i,
+    );
+    expect(screen.getByTestId('geography-panel-status')).toHaveTextContent('Indisponível');
+    expect(screen.getByTestId('geographic-context-panel')).toHaveTextContent(
+      /O radar continua ativo/i,
     );
     expect(screen.getAllByTestId('radar-signal-blip').length).toBeGreaterThanOrEqual(1);
   });
@@ -181,11 +346,18 @@ describe('App — v0.1 mobile-first radar, geolocation, manifestation, Game Over
     vi.useFakeTimers();
     const audioPlayer = makeAudioMock();
     const flow = makeManifestationFlowOptions(audioPlayer);
+    const geographicProvider = makeGeographyMock();
 
-    render(<App investigationOptions={flow.options} />);
+    render(
+      <App
+        investigationOptions={flow.options}
+        geographicOptions={{ provider: geographicProvider }}
+      />,
+    );
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Iniciar investigação' }));
+      await Promise.resolve();
       await Promise.resolve();
     });
     expect(audioPlayer.unlock).toHaveBeenCalledTimes(1);
@@ -195,7 +367,6 @@ describe('App — v0.1 mobile-first radar, geolocation, manifestation, Game Over
       flow.advanceClockAndTimers(1000);
     });
 
-    // Game Over screen is displayed and investigation ended automatically.
     expect(screen.getByTestId('game-over-screen')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'GAME OVER' })).toBeInTheDocument();
     expect(screen.getByTestId('investigation-status')).toHaveTextContent('Game Over');
@@ -204,7 +375,6 @@ describe('App — v0.1 mobile-first radar, geolocation, manifestation, Game Over
 
     const durationAtGameOver = screen.getByTestId('investigation-elapsed').textContent;
 
-    // Advancing timers after Game Over must not duplicate audio or keep ticking.
     await act(async () => {
       flow.advanceClockAndTimers(3000);
     });
@@ -213,10 +383,10 @@ describe('App — v0.1 mobile-first radar, geolocation, manifestation, Game Over
       durationAtGameOver ?? '00:01',
     );
 
-    // Restarting investigation without page reload returns cleanly to active radar.
     flow.resetRngForRestart();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Iniciar nova investigação' }));
+      await Promise.resolve();
       await Promise.resolve();
     });
 
@@ -234,14 +404,21 @@ describe('App — v0.1 mobile-first radar, geolocation, manifestation, Game Over
       playManifestation: vi.fn(async () => false),
     });
     const flow = makeManifestationFlowOptions(unsupportedAudio);
+    const geographicProvider = makeGeographyMock();
 
-    render(<App investigationOptions={flow.options} />);
+    render(
+      <App
+        investigationOptions={flow.options}
+        geographicOptions={{ provider: geographicProvider }}
+      />,
+    );
 
     const audioButton = screen.getByRole('button', { name: /Áudio indisponível/i });
     expect(audioButton).toBeDisabled();
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Iniciar investigação' }));
+      await Promise.resolve();
       await Promise.resolve();
     });
 
@@ -256,7 +433,6 @@ describe('App — v0.1 mobile-first radar, geolocation, manifestation, Game Over
     );
     expect(unsupportedAudio.playManifestation).not.toHaveBeenCalled();
 
-    // Also verifies blocked autoplay fallback when audio is supported but playManifestation resolves false.
     const blockedAudio = makeAudioMock({
       isSupported: vi.fn(() => true),
       unlock: vi.fn(async () => false),
@@ -264,10 +440,16 @@ describe('App — v0.1 mobile-first radar, geolocation, manifestation, Game Over
     });
     const blockedFlow = makeManifestationFlowOptions(blockedAudio);
 
-    const { unmount } = render(<App investigationOptions={blockedFlow.options} />);
+    const { unmount } = render(
+      <App
+        investigationOptions={blockedFlow.options}
+        geographicOptions={{ provider: makeGeographyMock() }}
+      />,
+    );
     const startButtons = screen.getAllByRole('button', { name: 'Iniciar investigação' });
     await act(async () => {
       fireEvent.click(startButtons[startButtons.length - 1]);
+      await Promise.resolve();
       await Promise.resolve();
     });
 

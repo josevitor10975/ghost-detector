@@ -10,6 +10,9 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  optimizeDeps: {
+    include: ['maplibre-gl'],
+  },
   test: {
     environment: 'jsdom',
     globals: true,
