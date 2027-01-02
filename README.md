@@ -14,7 +14,7 @@
 - **Plataforma-alvo:** navegadores móveis; mapa interativo e contexto geográfico fazem parte da evolução da v0.1. Suporte PWA permanece planejado para etapa posterior.
 - **Repositório:** https://github.com/josevitor10975/ghost-detector
 
-**Documentação:** [Especificação do MVP](docs/MVP_SPECIFICATION.md) · [Geolocalização e mapas](docs/GEOLOCATION_AND_MAPS.md) · [Estrutura do projeto](docs/PROJECT_STRUCTURE.md) · [Doc Review e Tech Review](docs/REVIEW.md) · [Implementation Log](docs/IMPLEMENTATION_LOG.md)
+**Documentação:** [Especificação do MVP](docs/MVP_SPECIFICATION.md) · [Geolocalização e mapas](docs/GEOLOCATION_AND_MAPS.md) · [Conceito de UX do mapa 3D](docs/EXPLORATION_MAP_UX.md) · [Estrutura do projeto](docs/PROJECT_STRUCTURE.md) · [Doc Review e Tech Review](docs/REVIEW.md) · [Implementation Log](docs/IMPLEMENTATION_LOG.md)
 
 ## Visão do produto
 
@@ -29,7 +29,7 @@ Ciclo pretendido da v0.1:
 5. Encontrar comportamentos variáveis e possíveis desaparecimentos.
 6. Poder ocorrer uma manifestação condicional, seguida de efeito sonoro e Game Over.
 
-O radar paranormal permanece um instrumento abstrato de detecção, separado do mapa geográfico. O mapa fornece contexto espacial real (ruas, edifícios, parques e pontos de interesse), mas não transforma o radar em navegador GPS nem determina segurança ou acesso aos locais. Câmera, sobreposição de aparições em vídeo e AR estão adiadas para versões futuras, fora da v0.1.
+A direção visual aprovada para a Etapa 3B é um mapa geoespacial 3D como palco principal da exploração, com ruas, cruzamentos e edifícios reais; o radar paranormal permanece como instrumento complementar para intensidade, direção relativa e estado dos sinais. O mapa não é navegador GPS, não fornece roteamento e não determina segurança ou acesso aos locais. Consulte [EXPLORATION_MAP_UX.md](docs/EXPLORATION_MAP_UX.md) para o conceito de UX. Câmera, sobreposição de aparições em vídeo e AR estão adiadas para versões futuras, fora da v0.1.
 
 ## Escopo da v0.1
 
@@ -164,7 +164,7 @@ O arquivo [render.yaml](../render.yaml) define o serviço estático e a integra�
 | Auto deploy | `checksPass` — somente após os checks de CI passarem |
 | SPA fallback | Rewrite de rotas para `/index.html` |
 
-O Blueprint do Render foi criado e seu primeiro plano foi gerado. A aplicação dos recursos ainda depende da aprovação do plano no Render; até essa aprovação, não considerar o site publicado. Depois da aprovação inicial, o Blueprint está configurado com sincronização automática da branch `main`.
+O serviço estático do Render está configurado para sincronização automática da branch `main`; o estado de cada publicação deve ser confirmado no painel do Render e pela URL pública.
 
 ### Fluxo de entrega
 
