@@ -662,3 +662,35 @@ Implementar a primeira camada isolada de geolocalização utilizando a Browser G
 
 
 
+
+
+## 2027-01-02 — Direção de UX da Etapa 3B: mapa geoespacial 3D
+
+### Objetivo
+Atualizar a documentação antes da implementação para registrar a nova direção visual da exploração: mapa geoespacial 3D/inclinado como palco principal, com ruas, cruzamentos, quadras e edifícios reais, preservando o radar paranormal como instrumento complementar.
+
+### Decisões de produto documentadas
+- O mapa passa a ocupar a maior área visual da exploração e fornece contexto geográfico reconhecível.
+- A perspectiva inclinada/3D e a extrusão de edifícios são recursos de apresentação dependentes do estilo/tiles e da disponibilidade de dados; não criar cidade 3D manualmente.
+- O radar circular atual não será descartado: permanece responsável por intensidade, estabilidade, direção relativa e estados de detecção/alerta.
+- Sinais paranormais serão sobreposições ficcionais e aproximadas, visualmente distintas dos elementos OSM. Não associar entidades a endereços, edifícios ou POIs reais.
+- Não transformar a experiência em navegador GPS: sem roteamento, instruções para virar esquinas, navegação turn-by-turn ou perseguição física de sinais.
+- A Etapa 3A utiliza aquisição pontual. Não presumir que a posição do jogador será atualizada continuamente durante deslocamento.
+
+### Precisão e degradação
+- Registrar o caso de teste observado: precisão reportada de aproximadamente ±2.000 m, acima do limite de 150 m, acionando corretamente o fallback simulado.
+- Não relaxar o limite de precisão para forçar a exibição de uma posição real.
+- Quando a localização for simulada/insuficiente, a interface não deve apresentar um marcador pontual como se fosse GPS confiável.
+- Falhas de dados geográficos não podem bloquear a investigação.
+
+### Arquivos criados/modificados
+- Criado `docs/EXPLORATION_MAP_UX.md`, com modelo mental, composição visual, hierarquia, sinais sobre o mapa, precisão, escopo e critérios de aceite.
+- Atualizado `docs/GEOLOCATION_AND_MAPS.md` para refletir a direção de produto aprovada e retirar a indefinição sobre o mapa como tela principal.
+- Atualizado `docs/MVP_SPECIFICATION.md` para alinhar os requisitos funcionais e visuais da exploração.
+- Atualizado `docs/PROJECT_STRUCTURE.md` para documentar a separação entre mapa 3D e radar complementar.
+- Atualizado `README.md` para apresentar a direção da Etapa 3B e ligar o novo documento.
+
+### Estado
+- Esta é uma atualização documental e uma decisão de direção de produto; não implementa MapLibre, OSM, Overpass, novos componentes ou dependências.
+- Não altera a Etapa 3A nem as regras de simulação, manifestação, áudio ou Game Over.
+- Validação de CI/build e revisão técnica da implementação não se aplicam a esta alteração documental; o CI do commit deverá ser acompanhado após o push.
