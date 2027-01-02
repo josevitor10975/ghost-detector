@@ -100,7 +100,7 @@ A proximidade crítica não provoca Game Over automaticamente. A manifestação 
 | GitHub Actions | CI: lint, testes e build (já ativo na branch `main`) |
 | Render | Hospedagem estática via HTTPS (já ativo na branch `main`) |
 
-A camada cartográfica e o adaptador Overpass utilizam endpoints públicos comunitários (`OpenFreeMap` e `overpass-api.de`) sem chave de API, sem cookies e sem SLA garantido, ambos isolados atrás de configuração (`VITE_MAP_STYLE_URL` e `VITE_OVERPASS_ENDPOINT`) para substituição simples por self-hosting ou provedor dedicado caso o volume cresça. Leaflet não está selecionado. MediaDevices API e bibliotecas de AR permanecem fora do escopo atual. DeviceOrientation API é opcional e não deve ser necessária para o radar funcionar. Consulte [GEOLOCATION_AND_MAPS.md](docs/GEOLOCATION_AND_MAPS.md) para os contratos, limites, políticas e decisões pendentes.
+A camada cartográfica e o adaptador Overpass utilizam endpoints públicos comunitários (`OpenFreeMap` e `overpass-api.de`) sem chave de API, sem cookies e sem SLA garantido, ambos isolados atrás de configuração (`VITE_MAP_STYLE_URL` e `VITE_OVERPASS_ENDPOINT`) para substituição simples por self-hosting ou provedor dedicado caso o volume cresça. Leaflet não está selecionado. MediaDevices API e bibliotecas de AR permanecem fora do escopo atual. DeviceOrientation API é opcional e não deve ser necessária para o radar funcionar. Consulte [GEOLOCATION_AND_MAPS.md](docs/GEOLOCATION_AND_MAPS.md) para os contratos, provedores adotados, limites, políticas e decisões futuras.
 
 ### Linguagens
 
