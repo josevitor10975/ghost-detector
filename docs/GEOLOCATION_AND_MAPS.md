@@ -78,14 +78,18 @@ O Overpass público é infraestrutura compartilhada, não um SLA. Não disparar 
 ## 6. Mapa e experiência
 
 - MapLibre GL JS é a direção de renderização aprovada.
-- O mapa geográfico é separado conceitualmente do radar paranormal.
-- Mostrar a posição do jogador apenas com a origem e precisão adequadamente identificadas.
+- **Direção de produto aprovada para a Etapa 3B:** mapa geoespacial 3D/inclinado como superfície visual principal da exploração, com ruas, cruzamentos, quadras e edifícios reais; radar paranormal preservado como instrumento complementar.
+- A perspectiva 3D é uma camada de apresentação; não modelar uma cidade do zero. Usar extrusão de edifícios somente quando tiles/estilo e dados oferecerem suporte adequado.
+- O mapa geográfico é separado conceitualmente e tecnicamente do radar paranormal.
+- Mostrar a posição de referência do jogador apenas com origem e precisão adequadamente identificadas; não sugerir atualização contínua, pois a Etapa 3A usa aquisição pontual.
 - Mostrar elementos reais com categorias/legendas que não os confundam com entidades fictícias.
+- Sinais paranormais são sobreposições ficcionais (halo, pulso, setor ou área aproximada), nunca POIs OSM ou afirmações de assombração em locais reais.
+- Distância/direção geradas pelo jogo devem ser identificadas como simuladas/estimadas; não orientar o jogador a virar esquinas ou alcançar fisicamente uma entidade.
 - Exibir atribuição OSM de forma legível e persistente quando dados OSM forem usados.
-- O estilo visual deve seguir a identidade Dark Scientific Instrument já adotada, sem redesenhar o restante da interface nesta etapa.
-- A composição de UX (mapa como tela própria, painel ou integração parcial com o radar) permanece em aberto e requer decisão de produto antes de codificar a apresentação final.
-- Não implementar navegação turn-by-turn, rotas, instruções de caminhada ou perseguição de sinal.
+- O estilo visual deve seguir a identidade Dark Scientific Instrument.
+- O radar atual permanece complementar para intensidade, estabilidade, direção relativa e estados de detecção/alerta. Não fundir seu domínio ou componente ao MapLibre.
 - Se a fonte de mapa/dados falhar, informar a indisponibilidade e preservar a investigação. Não substituir dados reais por POIs inventados sem rótulo explícito de simulação.
+- Detalhamento visual e hierarquia de tela: [EXPLORATION_MAP_UX.md](EXPLORATION_MAP_UX.md).
 
 ## 7. Privacidade, segurança e licenças
 
@@ -153,7 +157,7 @@ Fora do escopo:
 
 1. Qual provedor de tiles e endpoint Overpass/alternativo será usado em produção (não escolher por conveniência sem conferir limites/termos).
 2. Qual raio/bounding box inicial de consulta e política de atualização/cache serão adotados, após considerar desempenho e privacidade.
-3. Como o mapa e o radar serão compostos na UX (tela própria, painel ou integração parcial).
+3. Como o radar complementar será disposto no mobile/desktop (painel compacto, módulo recolhível ou sobreposição responsiva), validando protótipo dentro da direção já aprovada.
 4. Qual limiar de precisão será considerado aceitável para cada comportamento que dependa de distância real.
 
-Esses pontos não impedem a Etapa 3A. Não devem ser resolvidos com valores arbitrários durante a implementação da Etapa 3B; propor opções e registrar a decisão necessária.
+Esses pontos não impedem a Etapa 3A. Na Etapa 3B, respeitar a direção de produto já aprovada em [EXPLORATION_MAP_UX.md](EXPLORATION_MAP_UX.md); não decidir arbitrariamente provider, limites de consulta ou limiar de precisão. Propor opções técnicas justificadas e registrar a decisão necessária.
