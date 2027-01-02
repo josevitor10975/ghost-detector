@@ -821,3 +821,75 @@ Eliminar descrições desatualizadas que ainda apresentavam a escolha dos proved
 - `docs/GEOLOCATION_AND_MAPS.md`: `2a579f323ebc96a7cc50ce2bb3b3eadb3b183f08`
 - `README.md`: `8a484816c02e9aabb5ddf28b461678d6650fd8bb`
 - `docs/PROJECT_STRUCTURE.md`: `73a17d9d66b19ed28c6c4a7574983d44197f522d`
+
+
+## 2027-01-02 — Estabilização técnica da Etapa 3B (mapa 3D, sincronização 2D/3D, geolocalização e Overpass)
+
+### Objetivo
+Revisar, estabilizar, corrigir e validar tecnicamente a implementação da Etapa 3B (resiliência do mapa e tiles, eliminação de loading infinito, sincronização dos modos 2D/3D, integridade da geolocalização com limite inegociável de `150 m` e endurecimento do adaptador Overpass), sem avançar para etapas futuras do roadmap.
+
+### Problemas identificados
+1. **Risco de loading infinito no mapa (`ExplorationMap.tsx`):** não havia timeout de carregamento inicial do estilo/tiles MapLibre nem proteção `try/catch` em torno de `applyDarkInstrumentMapLayers` ou validação de estilo inválido/vazio.
+2. **Ausência de recuperação e distinção pós-carga (`ExplorationMap.tsx`, `useGeographicContext.ts`, `GeographicContextPanel.tsx`):** erros de tiles ocorridos após `style.load` e eventos `webglcontextlost` não eram tratados; não havia botão `"Tentar novamente"` nem recuperação ao evento `online` do navegador para falhas temporárias de mapa ou Overpass.
+3. **Condições de corrida na alternância 2D/3D (`ExplorationMap.tsx`):** alternar `3D → 2D` durante o carregamento inicial era perdido quando `style.load` concluía (camada `gd-buildings-3d` permanecia visível e pitch em 54°); animações de câmera concorrentes e `recenter` podiam competir com a seleção do usuário; callbacks inline em props (`mapLoader`, `checkWebGLSupported`) podiam recriar a instância MapLibre em rerenders.
+4. **Aborto compartilhado em `inFlight` no Overpass (`overpassAdapter.ts`):** quando dois chamadores (ou dupla montagem do `React.StrictMode`) compartilhavam a mesma requisição em andamento e o primeiro abortava seu `AbortSignal`, o `AbortController` compartilhado cancelava a requisição do chamador ativo.
+5. **Defesa em profundidade de `maxAccuracyMeters = 150 m` e travamento silencioso de `getCurrentPosition`:** camadas consumidoras (`overpassAdapter.ts`, `useGeographicContext.ts`, `ExplorationMap.tsx`) verificavam apenas `source === 'device'` sem revalidar `accuracyMeters <= 150`; o adaptador de geolocalização dependia apenas do timeout interno do navegador sem timer defensivo caso o browser nunca invocasse os callbacks.
+
+### Correções realizadas
+- **`src/features/map/ExplorationMap.tsx` e `src/features/map/mapStyle.ts`:**
+  - Adicionado timeout de carregamento inicial (`12 s`, configurável via `loadTimeoutMs`) encerrando instâncias travadas e evitando loading infinito.
+  - Adicionada validação estrutural `isValidLoadedMapStyle()` e isolamento em `try/catch` para extrusão 3D opcional em estilos incompletos.
+  - Diferenciadas explicitamente as falhas por domínio (`webgl_unavailable`, `webgl_context_lost`, `style_invalid`, `timeout`, `tiles_error`), exibindo aviso não-bloqueante de tiles pós-carga e recuperação manual (`Tentar novamente`) e automática ao evento `online`.
+  - Unificada a sincronização de câmera em `applyPerspectiveMode()` (usando refs atualizadas no `style.load`, `map.stop()`, `setMaxPitch(0)` em 2D / `60°` em 3D, sincronização de `gd-buildings-3d` e preservação do modo 2D/3D em `recenter` e atualizações geográficas).
+  - Estabilizados refs de `mapLoader` e `checkWebGLSupported` para evitar recriação espúria do mapa em rerenders.
+- **`src/features/location/location.ts` e `src/features/location/geolocationAdapter.ts`:**
+  - Adicionado predicado puro `isReliableDeviceLocation()` reforçando `source === 'device'`, coordenadas finitas, timestamp válido e `accuracyMeters <= 150` em `overpassAdapter.ts`, `useGeographicContext.ts` e `ExplorationMap.tsx`.
+  - Adicionado timer defensivo de segurança (`timeoutMs + 1500 ms`, limpo no `finish()`) no adaptador da Geolocation API contra travamentos silenciosos de navegadores.
+- **`src/features/geography/overpassAdapter.ts`, `src/features/geography/useGeographicContext.ts`, `src/features/map/GeographicContextPanel.tsx` e `src/app/App.tsx`:**
+  - Implementada deduplicação `inFlight` com contagem de chamadores ativos (`activeWaiters`), impedindo que o aborto de um chamador (ex.: `React.StrictMode`) cancele o outro.
+  - Adicionado `retry()` e recuperação automática no evento `online` em `useGeographicContext.ts`, ligados ao botão `"Tentar novamente"` em `GeographicContextPanel.tsx`.
+- **Testes ampliados (`68` testes em `7` arquivos):** criado `tests/components/ExplorationMap.test.tsx` (5 testes determinísticos de ciclo de vida MapLibre, timeout, estilo inválido, tiles pós-carga, `webglcontextlost`, recuperação e sincronização 2D/3D durante carregamento) e expandidos `tests/unit/geography.test.ts` (12 testes), `tests/unit/geolocation.test.ts` (15 testes) e `tests/components/App.test.tsx` (7 testes), incluindo fixtures controladas de Amarante-PI (`-6.2414, -42.8548`).
+
+### Arquivos criados
+- `tests/components/ExplorationMap.test.tsx`
+
+### Arquivos modificados
+- `src/features/location/location.ts`
+- `src/features/location/geolocationAdapter.ts`
+- `src/features/geography/overpassAdapter.ts`
+- `src/features/geography/useGeographicContext.ts`
+- `src/features/map/mapStyle.ts`
+- `src/features/map/ExplorationMap.tsx`
+- `src/features/map/GeographicContextPanel.tsx`
+- `src/app/App.tsx`
+- `tests/unit/geolocation.test.ts`
+- `tests/unit/geography.test.ts`
+- `tests/components/App.test.tsx`
+- `docs/GEOLOCATION_AND_MAPS.md`
+- `docs/IMPLEMENTATION_LOG.md`
+
+### Decisões técnicas
+- Mantidos exatamente os provedores adotados (`OpenStreetMap`, `OpenFreeMap`, `Overpass API`, `MapLibre GL JS` e `Browser Geolocation API`), variáveis `VITE_MAP_STYLE_URL` / `VITE_OVERPASS_ENDPOINT` e o limiar inegociável `maxAccuracyMeters = 150 m`.
+- Testes de ciclo de vida MapLibre usam injeção opcional de `mapLoader`/`checkWebGLSupported`/`loadTimeoutMs` sem adicionar bibliotecas de teste ou depender de rede/WebGL no CI.
+- Nenhuma dependência npm adicionada; motor de simulação (`src/features/entities/`), manifestação, áudio e Game Over permaneceram intactos.
+
+### Validação
+- Format: PASS (`npm run format:check`)
+- Lint: PASS (`npm run lint` — 0 erros, 0 warnings)
+- Testes: PASS (`npm test` — 7 arquivos, 68 testes aprovados em 5.56s: `simulation.test.ts` 22, `geolocation.test.ts` 15, `geography.test.ts` 12, `App.test.tsx` 7, `ExplorationMap.test.tsx` 5, `mapOverlays.test.ts` 4, `manifestationAudio.test.ts` 3)
+- Build: PASS (`npm run build` — `tsc --noEmit` + `vite build`, 2418 módulos em 8.87s)
+- E2E: NOT RUN (não há suíte Playwright/E2E configurada nesta etapa)
+- Auditoria de arquitetura: PASS (`ENTITIES PURE`, `RADAR PURE`, `NO WATCHPOSITION`)
+- Integração real com Overpass API: **TENTADA E INDISPONÍVEL NESTE AMBIENTE** — executada chamada controlada real com `createOverpassGeographicProvider` (fixture Amarante-PI `-6.2414, -42.8548`, raio 180 m); a conexão a `overpass-api.de:443` falhou neste ambiente remoto (`curl (7) Failed to connect to overpass-api.de port 443`), e o adaptador tratou a falha em 306 ms com `errorCode: 'network_error'` sem bloquear o app. Todos os cenários de resposta HTTP 200/vazio/parcial/`remark`/408/429/504/5xx/JSON inválido/timeout local/rede permanecem cobertos por testes unitários com mocks.
+- Validação real da localização do dispositivo (HTTPS + GPS físico `<= 150 m`): **NOT RUN** neste ambiente remoto headless (sem hardware GPS físico nem permissão interativa de dispositivo móvel); fixtures de Amarante-PI foram usadas exclusivamente como dados controlados de teste e não substituem a validação em campo.
+- GitHub Actions CI: será verificado imediatamente após o push deste commit na branch `main`.
+
+### Limitações que permaneceram
+- Ausência de validação em campo com GPS real via HTTPS (`accuracy <= 150 m`) em dispositivo físico.
+- Ausência de resposta HTTP 200 ao vivo da Overpass API a partir deste ambiente VM (restrição de conectividade à porta 443 de `overpass-api.de`); validar consulta real na URL HTTPS publicada no Render.
+- Serviços públicos (`OpenFreeMap` e `overpass-api.de`) continuam sem garantia de SLA.
+- Suíte E2E (Playwright), persistência local (Dexie/IndexedDB) e PWA permanecem fora do escopo desta etapa.
+
+### Commit
+- SHA: registrado no histórico da branch `main` no commit desta entrega.
+- Mensagem: `fix: stabilize 3d map resilience, 2d/3d sync, and overpass concurrency`

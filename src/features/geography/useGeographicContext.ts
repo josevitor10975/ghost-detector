@@ -1,6 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { InvestigationStatus } from '../entities/domain/entity';
-import type { NormalizedLocation } from '../location/location';
+import {
+  DEFAULT_LOCATION_VALIDATION_CONFIG,
+  isReliableDeviceLocation,
+  type NormalizedLocation,
+} from '../location/location';
 import { createEmptyGeographicSummary } from './contextEngine';
 import {
   DEFAULT_GEOGRAPHIC_QUERY_RADIUS_METERS,
@@ -24,6 +28,7 @@ export interface GeographicContextState {
   errorCode: GeographicErrorCode | null;
   message: string | null;
   fromCache: boolean;
+  retry: () => void;
 }
 
 export function useGeographicContext(
@@ -40,7 +45,9 @@ export function useGeographicContext(
   }
   const provider = injectedProvider ?? internalProviderRef.current!;
 
-  const [state, setState] = useState<GeographicContextState>(() => ({
+  const [retryTick, setRetryTick] = useState<number>(0);
+
+  const [state, setState] = useState<Omit<GeographicContextState, 'retry'>>(() => ({
     status: 'idle',
     features: [],
     summary: createEmptyGeographicSummary({
@@ -52,6 +59,10 @@ export function useGeographicContext(
     message: null,
     fromCache: false,
   }));
+
+  const retry = useCallback(() => {
+    setRetryTick((prev) => prev + 1);
+  }, []);
 
   useEffect(() => {
     const emptySummary = createEmptyGeographicSummary({
@@ -79,6 +90,18 @@ export function useGeographicContext(
         summary: emptySummary,
         errorCode: null,
         message: 'Modo simulado ativo — sem consulta a dados geográficos reais.',
+        fromCache: false,
+      });
+      return undefined;
+    }
+
+    if (!isReliableDeviceLocation(location, DEFAULT_LOCATION_VALIDATION_CONFIG)) {
+      setState({
+        status: 'idle',
+        features: [],
+        summary: emptySummary,
+        errorCode: null,
+        message: `Localização rejeitada por precisão acima de ${DEFAULT_LOCATION_VALIDATION_CONFIG.maxAccuracyMeters} m ou coordenadas inválidas.`,
         fromCache: false,
       });
       return undefined;
@@ -132,7 +155,31 @@ export function useGeographicContext(
       cancelled = true;
       abortController.abort();
     };
-  }, [investigationStatus, location, provider, radiusMeters]);
+  }, [investigationStatus, location, provider, radiusMeters, retryTick]);
 
-  return state;
+  // Automatically attempt recovery when network connectivity returns after a provider failure.
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      investigationStatus !== 'active' ||
+      state.status !== 'error' ||
+      !isReliableDeviceLocation(location, DEFAULT_LOCATION_VALIDATION_CONFIG)
+    ) {
+      return undefined;
+    }
+
+    const handleOnline = () => {
+      setRetryTick((prev) => prev + 1);
+    };
+
+    window.addEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [investigationStatus, location, state.status]);
+
+  return {
+    ...state,
+    retry,
+  };
 }

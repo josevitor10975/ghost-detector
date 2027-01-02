@@ -1,5 +1,6 @@
-import { Building2, MapPin, Trees, Waypoints } from 'lucide-react';
+import { Building2, MapPin, RefreshCw, Trees, Waypoints } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   getGeographicCategoryLabel,
   type GeographicCategory,
@@ -15,6 +16,7 @@ export interface GeographicContextPanelProps {
   status: GeographicContextStatus;
   summary: GeographicContextSummary;
   message: string | null;
+  onRetry?: () => void;
 }
 
 function CategoryIcon({ category }: { category: GeographicCategory }) {
@@ -36,6 +38,7 @@ export function GeographicContextPanel({
   status,
   summary,
   message,
+  onRetry,
 }: GeographicContextPanelProps) {
   if (!isActive) {
     return null;
@@ -93,9 +96,29 @@ export function GeographicContextPanel({
           Consultando ruas, edifícios, parques e pontos mapeados em raio de{' '}
           {summary.queryRadiusMeters} m...
         </p>
-      ) : status === 'error' || status === 'empty' ? (
+      ) : status === 'error' ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+            {message ??
+              'Falha ao consultar dados geográficos (Overpass/OSM). O radar continua ativo.'}
+          </p>
+          {onRetry && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1.5 rounded-sm border-border bg-surface-elevated px-2.5 text-[11px] text-secondary-foreground hover:border-signal-border hover:text-foreground"
+              onClick={onRetry}
+              data-testid="geography-retry-btn"
+            >
+              <RefreshCw className="size-3" aria-hidden="true" />
+              Tentar novamente
+            </Button>
+          )}
+        </div>
+      ) : status === 'empty' ? (
         <p className="m-0 text-xs leading-relaxed text-muted-foreground">
-          {message ?? 'Contexto geográfico indisponível no momento. O radar continua ativo.'}
+          {message ?? 'Nenhum elemento mapeado encontrado neste raio no OpenStreetMap.'}
         </p>
       ) : (
         <div className="flex flex-col gap-2.5">

@@ -5,6 +5,7 @@ import {
 } from '../../src/features/location/geolocationAdapter';
 import {
   createSimulatedLocation,
+  isReliableDeviceLocation,
   validateDeviceLocation,
 } from '../../src/features/location/location';
 
@@ -304,5 +305,62 @@ describe('BrowserGeolocationProvider (isolated Geolocation API adapter)', () => 
 
     expect(result.fallbackReason).toBe('position_unavailable');
     expect(result.location.source).toBe('simulated');
+  });
+
+  it('strictly enforces the 150 m boundary (accepts 150 m, rejects 150.1 m) and validates reliable device locations', () => {
+    const atLimit = validateDeviceLocation({
+      latitude: -6.2414,
+      longitude: -42.8548,
+      accuracyMeters: 150,
+      timestamp: 1_700_000_000_000,
+    });
+    expect(atLimit.ok).toBe(true);
+    if (atLimit.ok) {
+      expect(isReliableDeviceLocation(atLimit.location)).toBe(true);
+    }
+
+    const aboveLimit = validateDeviceLocation({
+      latitude: -6.2414,
+      longitude: -42.8548,
+      accuracyMeters: 150.1,
+      timestamp: 1_700_000_000_000,
+    });
+    expect(aboveLimit.ok).toBe(false);
+    if (!aboveLimit.ok) {
+      expect(aboveLimit.code).toBe('insufficient_accuracy');
+    }
+
+    expect(
+      isReliableDeviceLocation({
+        latitude: -6.2414,
+        longitude: -42.8548,
+        accuracyMeters: 220,
+        timestamp: 1_700_000_000_000,
+        source: 'device',
+      }),
+    ).toBe(false);
+    expect(isReliableDeviceLocation(createSimulatedLocation(1_700_000_000_000))).toBe(false);
+  });
+
+  it('never hangs indefinitely if the browser stalls without invoking geolocation callbacks', async () => {
+    vi.useFakeTimers();
+    const stalledGeolocation: GeolocationLike = {
+      getCurrentPosition: vi.fn(),
+    };
+
+    const provider = createBrowserGeolocationProvider({
+      geolocation: stalledGeolocation,
+      isSecureContext: true,
+      timeoutMs: 1_000,
+      now: () => 28_000,
+    });
+
+    const pending = provider.acquireLocation();
+    await vi.advanceTimersByTimeAsync(2_600);
+    const result = await pending;
+
+    expect(result.fallbackReason).toBe('timeout');
+    expect(result.location.source).toBe('simulated');
+    vi.useRealTimers();
   });
 });

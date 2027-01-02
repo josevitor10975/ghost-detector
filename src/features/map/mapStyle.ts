@@ -140,6 +140,22 @@ function findBuildingVectorSource(map: MapLibreMap): string | null {
   return null;
 }
 
+export function isValidLoadedMapStyle(map: MapLibreMap): boolean {
+  try {
+    const style = map.getStyle();
+    return Boolean(
+      style &&
+      typeof style === 'object' &&
+      Array.isArray(style.layers) &&
+      style.layers.length > 0 &&
+      style.sources &&
+      typeof style.sources === 'object',
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Enhances an OpenFreeMap / OpenMapTiles dark style with Dark Scientific Instrument
  * contrast, 3D building extrusions (when vector building data exists), and isolated
@@ -198,25 +214,30 @@ export function applyDarkInstrumentMapLayers(
       palette.buildingTall,
     ];
 
-    map.addLayer(
-      {
-        id: MAP_LAYER_IDS.buildings3d,
-        source: buildingSource,
-        'source-layer': 'building',
-        type: 'fill-extrusion',
-        minzoom: 14.5,
-        filter: ['!=', ['get', 'hide_3d'], true],
-        paint: {
-          'fill-extrusion-color': colorExpr,
-          'fill-extrusion-height': heightExpr,
-          'fill-extrusion-base': baseExpr,
-          'fill-extrusion-opacity': 0.88,
-          'fill-extrusion-vertical-gradient': true,
+    try {
+      map.addLayer(
+        {
+          id: MAP_LAYER_IDS.buildings3d,
+          source: buildingSource,
+          'source-layer': 'building',
+          type: 'fill-extrusion',
+          minzoom: 14.5,
+          filter: ['!=', ['get', 'hide_3d'], true],
+          paint: {
+            'fill-extrusion-color': colorExpr,
+            'fill-extrusion-height': heightExpr,
+            'fill-extrusion-base': baseExpr,
+            'fill-extrusion-opacity': 0.88,
+            'fill-extrusion-vertical-gradient': true,
+          },
         },
-      },
-      firstSymbolId,
-    );
-    has3dBuildings = true;
+        firstSymbolId,
+      );
+      has3dBuildings = true;
+    } catch {
+      // Incomplete styles without matching building vector attributes degrade gracefully to 2D.
+      has3dBuildings = false;
+    }
   }
 
   const emptyCollection = { type: 'FeatureCollection' as const, features: [] };

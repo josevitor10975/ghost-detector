@@ -339,7 +339,60 @@ describe('App — 3D exploration map, OSM context, complementary radar, geolocat
     expect(screen.getByTestId('geographic-context-panel')).toHaveTextContent(
       /O radar continua ativo/i,
     );
+    expect(screen.getByTestId('geography-retry-btn')).toBeInTheDocument();
     expect(screen.getAllByTestId('radar-signal-blip').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('recovers real OSM context via retry button after a transient Overpass failure', async () => {
+    vi.useFakeTimers();
+    const locationProvider = makeLocationMock();
+    let attempt = 0;
+    const recoveredMock = makeGeographyMock();
+    const flakyGeoProvider: GeographicDataProvider = {
+      providerName: 'OpenStreetMap / Overpass API',
+      attribution: '© OpenStreetMap contributors (ODbL)',
+      fetchNearbyContext: vi.fn(async (loc, opts): Promise<GeographicQueryResult> => {
+        attempt += 1;
+        if (attempt === 1) {
+          return {
+            status: 'error',
+            features: [],
+            summary: createEmptyGeographicSummary(),
+            errorCode: 'rate_limited',
+            message:
+              'Limite temporário do servidor OpenStreetMap/Overpass atingido. O radar continua ativo.',
+            fromCache: false,
+          };
+        }
+        return recoveredMock.fetchNearbyContext(loc, opts);
+      }),
+    };
+
+    render(
+      <App
+        investigationOptions={{ locationProvider }}
+        geographicOptions={{ provider: flakyGeoProvider }}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Iniciar investigação' }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId('geography-panel-status')).toHaveTextContent('Indisponível');
+    expect(screen.getByTestId('geography-retry-btn')).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('geography-retry-btn'));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(flakyGeoProvider.fetchNearbyContext).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('geography-panel-status')).toHaveTextContent('OSM');
+    expect(screen.getByTestId('geographic-context-panel')).toHaveTextContent('Rua XV de Novembro');
   });
 
   it('triggers manifestation, displays Game Over, plays audio once, stops ticks, and restarts cleanly', async () => {

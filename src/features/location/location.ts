@@ -134,3 +134,26 @@ export function validateDeviceLocation(
     },
   };
 }
+
+/**
+ * Defense-in-depth check ensuring downstream consumers (Overpass, Map) never treat
+ * simulated, malformed, or low-accuracy (> maxAccuracyMeters) locations as reliable GPS fixes.
+ */
+export function isReliableDeviceLocation(
+  location: NormalizedLocation | null | undefined,
+  config: LocationValidationConfig = DEFAULT_LOCATION_VALIDATION_CONFIG,
+): location is NormalizedLocation {
+  if (!location || location.source !== 'device') {
+    return false;
+  }
+
+  return validateDeviceLocation(
+    {
+      latitude: location.latitude,
+      longitude: location.longitude,
+      accuracyMeters: location.accuracyMeters,
+      timestamp: location.timestamp,
+    },
+    config,
+  ).ok;
+}

@@ -325,5 +325,116 @@ describe('geography — Overpass adapter behavior, caching, and error handling',
     const networkError = await networkErrorProvider.fetchNearbyContext(DEVICE_LOCATION);
     expect(networkError.status).toBe('error');
     expect(networkError.errorCode).toBe('network_error');
+
+    const requestTimeoutProvider = createOverpassGeographicProvider({
+      fetchImpl: vi.fn(
+        async () => new Response('Request Timeout', { status: 408 }),
+      ) as unknown as typeof fetch,
+    });
+    const requestTimeout = await requestTimeoutProvider.fetchNearbyContext(DEVICE_LOCATION);
+    expect(requestTimeout.status).toBe('error');
+    expect(requestTimeout.errorCode).toBe('timeout');
+  });
+
+  it('blocks external Overpass requests when a device location exceeds the 150 m accuracy limit', async () => {
+    const fetchMock = vi.fn();
+    const provider = createOverpassGeographicProvider({
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+
+    const unreliableDeviceLocation: NormalizedLocation = {
+      latitude: -6.2414,
+      longitude: -42.8548,
+      accuracyMeters: 151,
+      timestamp: 100_000,
+      source: 'device',
+    };
+
+    const result = await provider.fetchNearbyContext(unreliableDeviceLocation);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.status).toBe('empty');
+    expect(result.message).toMatch(/150 m/i);
+  });
+
+  it('terminates stalled Overpass requests on local timeoutMs and returns timeout errorCode', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(
+      (_url: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('Aborted', 'AbortError'));
+          });
+        }),
+    );
+
+    const provider = createOverpassGeographicProvider({
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      timeoutMs: 1_500,
+    });
+
+    const pending = provider.fetchNearbyContext(DEVICE_LOCATION);
+    await vi.advanceTimersByTimeAsync(1_600);
+    const result = await pending;
+
+    expect(result.status).toBe('error');
+    expect(result.errorCode).toBe('timeout');
+    vi.useRealTimers();
+  });
+
+  it('keeps shared in-flight Overpass requests alive if one concurrent caller aborts (React StrictMode safety)', async () => {
+    let resolveFetch!: (value: Response) => void;
+    let receivedSignal: AbortSignal | undefined;
+    const fetchMock = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
+      receivedSignal = init?.signal ?? undefined;
+      return new Promise<Response>((resolve) => {
+        resolveFetch = resolve;
+      });
+    });
+
+    const provider = createOverpassGeographicProvider({
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+
+    const amaranteFixture: NormalizedLocation = {
+      latitude: -6.2414,
+      longitude: -42.8548,
+      accuracyMeters: 28,
+      timestamp: 100_000,
+      source: 'device',
+    };
+
+    const callerA = new AbortController();
+    const callerB = new AbortController();
+
+    const pA = provider.fetchNearbyContext(amaranteFixture, { signal: callerA.signal });
+    const pB = provider.fetchNearbyContext(amaranteFixture, { signal: callerB.signal });
+
+    // Caller A unmounts/aborts while Caller B is still active.
+    callerA.abort();
+    const resA = await pA;
+    expect(resA.status).toBe('error');
+    expect(receivedSignal?.aborted).toBe(false);
+
+    // Underlying fetch finishes cleanly for Caller B.
+    resolveFetch(
+      new Response(
+        JSON.stringify({
+          elements: [
+            {
+              type: 'way',
+              id: 701,
+              center: { lat: -6.2415, lon: -42.8547 },
+              tags: { highway: 'residential', name: 'Avenida Desembargador Amaral' },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    const resB = await pB;
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(resB.status).toBe('ready');
+    expect(resB.summary.nearestRoad?.name).toBe('Avenida Desembargador Amaral');
   });
 });

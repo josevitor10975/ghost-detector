@@ -21,7 +21,7 @@ import {
   useGeographicContext,
   type UseGeographicContextOptions,
 } from '@/features/geography/useGeographicContext';
-import { ExplorationMap } from '@/features/map/ExplorationMap';
+import { ExplorationMap, type ExplorationMapProps } from '@/features/map/ExplorationMap';
 import { GeographicContextPanel } from '@/features/map/GeographicContextPanel';
 import { ManifestationAlert } from '@/features/radar/ManifestationAlert';
 import { RadarDisplay } from '@/features/radar/RadarDisplay';
@@ -31,6 +31,9 @@ import { cn } from '@/lib/utils';
 export interface AppMapOptions {
   mapStyleUrl?: string;
   forceMapUnavailable?: boolean;
+  loadTimeoutMs?: number;
+  mapLoader?: ExplorationMapProps['mapLoader'];
+  checkWebGLSupported?: ExplorationMapProps['checkWebGLSupported'];
 }
 
 export interface AppProps {
@@ -189,6 +192,9 @@ export function App({ investigationOptions, geographicOptions, mapOptions }: App
                 geographyMessage={geographicContext.message}
                 mapStyleUrl={mapOptions?.mapStyleUrl}
                 forceMapUnavailable={mapOptions?.forceMapUnavailable}
+                loadTimeoutMs={mapOptions?.loadTimeoutMs}
+                mapLoader={mapOptions?.mapLoader}
+                checkWebGLSupported={mapOptions?.checkWebGLSupported}
               />
             )}
 
@@ -198,6 +204,7 @@ export function App({ investigationOptions, geographicOptions, mapOptions }: App
               status={geographicContext.status}
               summary={geographicContext.summary}
               message={geographicContext.message}
+              onRetry={geographicContext.retry}
             />
           </div>
 

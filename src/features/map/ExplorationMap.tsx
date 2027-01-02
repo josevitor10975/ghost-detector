@@ -9,6 +9,7 @@ import {
   MapPin,
   Minus,
   Plus,
+  RefreshCw,
   TriangleAlert,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -20,7 +21,12 @@ import type {
   GeographicContextSummary,
   GeographicFeature,
 } from '@/features/geography/geography';
-import type { LocationErrorCode, NormalizedLocation } from '@/features/location/location';
+import {
+  DEFAULT_LOCATION_VALIDATION_CONFIG,
+  isReliableDeviceLocation,
+  type LocationErrorCode,
+  type NormalizedLocation,
+} from '@/features/location/location';
 import { cn } from '@/lib/utils';
 import {
   DEFAULT_MAP_ATTRIBUTION,
@@ -36,10 +42,16 @@ import {
   MAP_LAYER_IDS,
   MAP_SOURCE_IDS,
   applyDarkInstrumentMapLayers,
+  isValidLoadedMapStyle,
   resolveMapInstrumentPalette,
 } from './mapStyle';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './ExplorationMap.css';
+
+export type MapRenderState = 'standby' | 'loading' | 'ready' | 'error' | 'webgl_unavailable';
+
+export type MapFailureReason =
+  'webgl_unavailable' | 'style_invalid' | 'tiles_error' | 'timeout' | 'webgl_context_lost';
 
 export interface ExplorationMapProps {
   status: InvestigationStatus;
@@ -55,9 +67,13 @@ export interface ExplorationMapProps {
   geographyMessage: string | null;
   mapStyleUrl?: string;
   forceMapUnavailable?: boolean;
+  loadTimeoutMs?: number;
+  mapLoader?: typeof loadMapLibre;
+  checkWebGLSupported?: typeof isWebGLSupported;
 }
 
-type MapRenderState = 'standby' | 'loading' | 'ready' | 'error' | 'webgl_unavailable';
+const DEFAULT_MAP_LOAD_TIMEOUT_MS = 12_000;
+const MAX_3D_PITCH_DEGREES = 60;
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -70,6 +86,81 @@ function setGeoJsonSourceData(map: MapLibreMap, sourceId: string, data: unknown)
   const source = map.getSource(sourceId) as GeoJSONSource | undefined;
   if (source && typeof source.setData === 'function') {
     source.setData(data as Parameters<GeoJSONSource['setData']>[0]);
+  }
+}
+
+function applyPerspectiveMode(map: MapLibreMap, enabled3d: boolean, animate: boolean): void {
+  const targetPitch = enabled3d ? DEFAULT_MAP_CAMERA.pitch3d : DEFAULT_MAP_CAMERA.pitch2d;
+
+  if (typeof map.stop === 'function') {
+    map.stop();
+  }
+
+  if (typeof map.setMaxPitch === 'function') {
+    map.setMaxPitch(enabled3d ? MAX_3D_PITCH_DEGREES : DEFAULT_MAP_CAMERA.pitch2d);
+  }
+
+  if (map.getLayer(MAP_LAYER_IDS.buildings3d)) {
+    map.setLayoutProperty(MAP_LAYER_IDS.buildings3d, 'visibility', enabled3d ? 'visible' : 'none');
+  }
+
+  if (!animate || prefersReducedMotion()) {
+    if (typeof map.setPitch === 'function') {
+      map.setPitch(targetPitch);
+    } else if (typeof map.easeTo === 'function') {
+      map.easeTo({ pitch: targetPitch, duration: 0 });
+    }
+    return;
+  }
+
+  map.easeTo({
+    pitch: targetPitch,
+    duration: 380,
+  });
+}
+
+function getMapFailureCopy(reason: MapFailureReason | null): {
+  title: string;
+  description: string;
+  recoverable: boolean;
+} {
+  switch (reason) {
+    case 'webgl_unavailable':
+      return {
+        title: 'WebGL indisponível neste navegador',
+        description:
+          'Este dispositivo ou navegador não suporta WebGL para renderizar o mapa vetorial 3D. A investigação e o radar complementar continuam ativos.',
+        recoverable: false,
+      };
+    case 'webgl_context_lost':
+      return {
+        title: 'Renderização WebGL interrompida',
+        description:
+          'O contexto gráfico WebGL foi perdido pelo navegador. Você pode tentar recarregar o mapa; a investigação e o radar continuam ativos.',
+        recoverable: true,
+      };
+    case 'style_invalid':
+      return {
+        title: 'Estilo cartográfico inválido ou incompleto',
+        description:
+          'O estilo retornado pelo provedor de mapa não pôde ser aplicado com segurança. Nenhum mapa fictício foi substituído; o radar permanece operacional.',
+        recoverable: true,
+      };
+    case 'timeout':
+      return {
+        title: 'Tempo esgotado ao carregar os tiles do mapa',
+        description:
+          'O provedor de tiles (OpenFreeMap) não respondeu dentro do limite esperado. A investigação e o radar complementar continuam ativos.',
+        recoverable: true,
+      };
+    case 'tiles_error':
+    default:
+      return {
+        title: 'Falha ao carregar os tiles do mapa',
+        description:
+          'Não foi possível conectar ao provedor de tiles/estilo cartográfico. A investigação, a localização e o radar complementar continuam funcionando normalmente.',
+        recoverable: true,
+      };
   }
 }
 
@@ -87,20 +178,38 @@ export function ExplorationMap({
   geographyMessage,
   mapStyleUrl,
   forceMapUnavailable = false,
+  loadTimeoutMs = DEFAULT_MAP_LOAD_TIMEOUT_MS,
+  mapLoader = loadMapLibre,
+  checkWebGLSupported = isWebGLSupported,
 }: ExplorationMapProps) {
   const isActive = status === 'active';
-  const isDeviceLocation = isActive && location?.source === 'device';
-  const isSimulatedLocation = isActive && location?.source === 'simulated';
+  const hasReliableDeviceLocation =
+    isActive && isReliableDeviceLocation(location, DEFAULT_LOCATION_VALIDATION_CONFIG);
+  const hasRejectedDeviceLocation =
+    isActive && location?.source === 'device' && !hasReliableDeviceLocation;
+  const isSimulatedLocation =
+    isActive && (location?.source === 'simulated' || hasRejectedDeviceLocation);
 
   const [is3dEnabled, setIs3dEnabled] = useState<boolean>(true);
   const [isDemoPreviewOpen, setIsDemoPreviewOpen] = useState<boolean>(false);
   const [has3dBuildings, setHas3dBuildings] = useState<boolean>(false);
   const [mapRenderState, setMapRenderState] = useState<MapRenderState>('standby');
+  const [mapErrorReason, setMapErrorReason] = useState<MapFailureReason | null>(null);
+  const [tileWarningMessage, setTileWarningMessage] = useState<string | null>(null);
+  const [retryAttempt, setRetryAttempt] = useState<number>(0);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const styleLoadedRef = useRef<boolean>(false);
   const lastCenteredKeyRef = useRef<string | null>(null);
+
+  // Refs preserve the user's latest selections and callbacks across async MapLibre load callbacks.
+  const is3dEnabledRef = useRef<boolean>(is3dEnabled);
+  is3dEnabledRef.current = is3dEnabled;
+  const mapLoaderRef = useRef(mapLoader);
+  mapLoaderRef.current = mapLoader;
+  const checkWebGLSupportedRef = useRef(checkWebGLSupported);
+  checkWebGLSupportedRef.current = checkWebGLSupported;
 
   const resolvedStyleUrl = mapStyleUrl ?? resolveDefaultMapStyleUrl();
 
@@ -112,20 +221,24 @@ export function ExplorationMap({
   }, [isSimulatedLocation]);
 
   const shouldRenderLiveMap =
-    !forceMapUnavailable && (isDeviceLocation || (isSimulatedLocation && isDemoPreviewOpen));
+    !forceMapUnavailable &&
+    (hasReliableDeviceLocation || (isSimulatedLocation && isDemoPreviewOpen));
 
   const mapOrigin: GeoCoordinates | null = useMemo(() => {
-    if (isDeviceLocation && location) {
+    if (hasReliableDeviceLocation && location) {
       return { latitude: location.latitude, longitude: location.longitude };
     }
     if (isSimulatedLocation && isDemoPreviewOpen) {
       return DEMONSTRATIVE_URBAN_AREA.coordinates;
     }
     return null;
-  }, [isDemoPreviewOpen, isDeviceLocation, isSimulatedLocation, location]);
+  }, [hasReliableDeviceLocation, isDemoPreviewOpen, isSimulatedLocation, location]);
+
+  const mapOriginRef = useRef<GeoCoordinates | null>(mapOrigin);
+  mapOriginRef.current = mapOrigin;
 
   const isDemonstrative = isSimulatedLocation && isDemoPreviewOpen;
-  const accuracyMeters = isDeviceLocation && location ? location.accuracyMeters : 0;
+  const accuracyMeters = hasReliableDeviceLocation && location ? location.accuracyMeters : 0;
 
   const syncMapOverlays = useCallback(
     (map: MapLibreMap) => {
@@ -134,7 +247,9 @@ export function ExplorationMap({
       }
 
       const playerData = buildPlayerReferenceGeoJson(mapOrigin, accuracyMeters, isDemonstrative);
-      const osmData = buildGeographicFeaturesGeoJson(isDeviceLocation ? geographyFeatures : []);
+      const osmData = buildGeographicFeaturesGeoJson(
+        hasReliableDeviceLocation ? geographyFeatures : [],
+      );
       const signalData = buildSimulatedSignalsGeoJson(mapOrigin, isActive ? signals : []);
 
       setGeoJsonSourceData(map, MAP_SOURCE_IDS.playerUncertainty, playerData.uncertainty);
@@ -147,17 +262,26 @@ export function ExplorationMap({
     [
       accuracyMeters,
       geographyFeatures,
+      hasReliableDeviceLocation,
       isActive,
       isDemonstrative,
-      isDeviceLocation,
       mapOrigin,
       signals,
     ],
   );
 
+  const syncMapOverlaysRef = useRef(syncMapOverlays);
+  syncMapOverlaysRef.current = syncMapOverlays;
+
+  const handleRetryMap = useCallback(() => {
+    setTileWarningMessage(null);
+    setMapErrorReason(null);
+    setRetryAttempt((prev) => prev + 1);
+  }, []);
+
   // Initialize and clean up MapLibre GL JS instance only when a live map viewport is active.
   useEffect(() => {
-    if (!shouldRenderLiveMap || !mapOrigin) {
+    if (!shouldRenderLiveMap || !mapOriginRef.current) {
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
@@ -165,12 +289,21 @@ export function ExplorationMap({
       styleLoadedRef.current = false;
       lastCenteredKeyRef.current = null;
       setHas3dBuildings(false);
-      setMapRenderState(forceMapUnavailable ? 'webgl_unavailable' : 'standby');
+      setTileWarningMessage(null);
+      if (forceMapUnavailable) {
+        setMapRenderState('webgl_unavailable');
+        setMapErrorReason('webgl_unavailable');
+      } else {
+        setMapRenderState('standby');
+        setMapErrorReason(null);
+      }
       return undefined;
     }
 
-    if (!isWebGLSupported()) {
+    if (!checkWebGLSupportedRef.current()) {
       setMapRenderState('webgl_unavailable');
+      setMapErrorReason('webgl_unavailable');
+      setTileWarningMessage(null);
       return undefined;
     }
 
@@ -180,22 +313,76 @@ export function ExplorationMap({
     }
 
     let disposed = false;
-    setMapRenderState('loading');
+    let loadTimer: ReturnType<typeof globalThis.setTimeout> | null = null;
+    let canvasEl: HTMLCanvasElement | null = null;
 
-    void loadMapLibre()
+    const clearLoadTimer = () => {
+      if (loadTimer !== null) {
+        globalThis.clearTimeout(loadTimer);
+        loadTimer = null;
+      }
+    };
+
+    const failInitialLoad = (reason: MapFailureReason) => {
+      if (disposed) {
+        return;
+      }
+      clearLoadTimer();
+      styleLoadedRef.current = false;
+      if (mapRef.current) {
+        try {
+          mapRef.current.remove();
+        } catch {
+          // Ignore teardown errors on partially initialized map instances.
+        }
+        mapRef.current = null;
+      }
+      setHas3dBuildings(false);
+      setTileWarningMessage(null);
+      setMapErrorReason(reason);
+      setMapRenderState('error');
+    };
+
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      if (disposed) {
+        return;
+      }
+      failInitialLoad('webgl_context_lost');
+    };
+
+    setMapRenderState('loading');
+    setMapErrorReason(null);
+    setTileWarningMessage(null);
+
+    loadTimer = globalThis.setTimeout(() => {
+      if (!disposed && !styleLoadedRef.current) {
+        failInitialLoad('timeout');
+      }
+    }, loadTimeoutMs);
+
+    void mapLoaderRef
+      .current()
       .then((maplibregl) => {
         if (disposed || !containerRef.current) {
           return;
         }
 
+        const initialOrigin = mapOriginRef.current;
+        if (!initialOrigin) {
+          return;
+        }
+
+        const initial3d = is3dEnabledRef.current;
         const map = new maplibregl.Map({
           container: containerRef.current,
           style: resolvedStyleUrl,
-          center: [mapOrigin.longitude, mapOrigin.latitude],
+          center: [initialOrigin.longitude, initialOrigin.latitude],
           zoom: DEFAULT_MAP_CAMERA.zoom,
           minZoom: DEFAULT_MAP_CAMERA.minZoom,
           maxZoom: DEFAULT_MAP_CAMERA.maxZoom,
-          pitch: is3dEnabled ? DEFAULT_MAP_CAMERA.pitch3d : DEFAULT_MAP_CAMERA.pitch2d,
+          maxPitch: initial3d ? MAX_3D_PITCH_DEGREES : DEFAULT_MAP_CAMERA.pitch2d,
+          pitch: initial3d ? DEFAULT_MAP_CAMERA.pitch3d : DEFAULT_MAP_CAMERA.pitch2d,
           bearing: DEFAULT_MAP_CAMERA.bearing,
           attributionControl: false,
           dragRotate: true,
@@ -212,48 +399,124 @@ export function ExplorationMap({
         );
 
         mapRef.current = map;
-        lastCenteredKeyRef.current = `${mapOrigin.latitude}:${mapOrigin.longitude}`;
+        lastCenteredKeyRef.current = `${initialOrigin.latitude}:${initialOrigin.longitude}`;
+
+        if (typeof map.getCanvas === 'function') {
+          canvasEl = map.getCanvas();
+          canvasEl?.addEventListener('webglcontextlost', handleContextLost);
+        }
 
         map.on('style.load', () => {
           if (disposed) {
             return;
           }
-          const palette = resolveMapInstrumentPalette();
-          const extruded = applyDarkInstrumentMapLayers(map, palette);
-          styleLoadedRef.current = true;
-          setHas3dBuildings(extruded);
-          setMapRenderState('ready');
-          syncMapOverlays(map);
+          clearLoadTimer();
+
+          if (!isValidLoadedMapStyle(map)) {
+            failInitialLoad('style_invalid');
+            return;
+          }
+
+          try {
+            const palette = resolveMapInstrumentPalette();
+            const extruded = applyDarkInstrumentMapLayers(map, palette);
+            styleLoadedRef.current = true;
+            setHas3dBuildings(extruded);
+            setMapErrorReason(null);
+            setTileWarningMessage(null);
+            setMapRenderState('ready');
+
+            // Re-apply the user's LATEST 2D/3D preference and overlays in case toggles or
+            // simulation updates occurred while MapLibre was still loading.
+            applyPerspectiveMode(map, is3dEnabledRef.current, false);
+            syncMapOverlaysRef.current(map);
+          } catch {
+            failInitialLoad('style_invalid');
+          }
         });
 
-        map.on('error', () => {
+        map.on('error', (event: { error?: { message?: string; status?: number } }) => {
           if (disposed) {
             return;
           }
+
+          const message = event?.error?.message?.toLowerCase() ?? '';
+          const statusCode = event?.error?.status;
+
           if (!styleLoadedRef.current) {
-            setMapRenderState('error');
+            const isStyleSyntaxError =
+              message.includes('style') &&
+              (message.includes('invalid') ||
+                message.includes('missing') ||
+                message.includes('expected'));
+            failInitialLoad(isStyleSyntaxError ? 'style_invalid' : 'tiles_error');
+            return;
+          }
+
+          // After initial style load, surface transient tile/network failures without wiping the
+          // working canvas or confusing tile errors with Overpass/location failures.
+          const isTileOrNetworkError =
+            statusCode === 0 ||
+            (typeof statusCode === 'number' && statusCode >= 400) ||
+            message.includes('tile') ||
+            message.includes('fetch') ||
+            message.includes('network') ||
+            message.includes('load');
+
+          if (isTileOrNetworkError) {
+            setTileWarningMessage(
+              'Falha ao carregar alguns tiles do mapa (OpenFreeMap). O radar segue ativo.',
+            );
           }
         });
       })
       .catch(() => {
         if (!disposed) {
-          setMapRenderState('error');
+          failInitialLoad('tiles_error');
         }
       });
 
     return () => {
       disposed = true;
+      clearLoadTimer();
       styleLoadedRef.current = false;
+      canvasEl?.removeEventListener('webglcontextlost', handleContextLost);
       if (mapRef.current) {
-        mapRef.current.remove();
+        try {
+          mapRef.current.remove();
+        } catch {
+          // Ignore teardown errors on unmount.
+        }
         mapRef.current = null;
       }
     };
-    // Intentionally recreate MapLibre only when switching live-map activation or style URL.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [forceMapUnavailable, resolvedStyleUrl, shouldRenderLiveMap]);
+  }, [forceMapUnavailable, loadTimeoutMs, resolvedStyleUrl, retryAttempt, shouldRenderLiveMap]);
 
-  // Recenter smoothly if the reference coordinate changes while the map is already mounted.
+  // Automatically attempt map recovery when browser connectivity returns after a tile/timeout error.
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      !shouldRenderLiveMap ||
+      (mapRenderState !== 'error' && !tileWarningMessage) ||
+      mapErrorReason === 'webgl_unavailable'
+    ) {
+      return undefined;
+    }
+
+    const handleOnline = () => {
+      setTileWarningMessage(null);
+      setMapErrorReason(null);
+      setRetryAttempt((prev) => prev + 1);
+    };
+
+    window.addEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [mapErrorReason, mapRenderState, shouldRenderLiveMap, tileWarningMessage]);
+
+  // Recenter smoothly if the reference coordinate changes while the map is already mounted,
+  // explicitly preserving the user's current 2D/3D mode.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapOrigin || !styleLoadedRef.current) {
@@ -263,9 +526,13 @@ export function ExplorationMap({
     const originKey = `${mapOrigin.latitude}:${mapOrigin.longitude}`;
     if (lastCenteredKeyRef.current !== originKey) {
       lastCenteredKeyRef.current = originKey;
+      if (typeof map.stop === 'function') {
+        map.stop();
+      }
       map.easeTo({
         center: [mapOrigin.longitude, mapOrigin.latitude],
         zoom: DEFAULT_MAP_CAMERA.zoom,
+        pitch: is3dEnabledRef.current ? DEFAULT_MAP_CAMERA.pitch3d : DEFAULT_MAP_CAMERA.pitch2d,
         duration: prefersReducedMotion() ? 0 : 650,
       });
     }
@@ -280,25 +547,14 @@ export function ExplorationMap({
     syncMapOverlays(map);
   }, [syncMapOverlays]);
 
-  // Toggle 3D/2D camera pitch and building extrusion visibility.
+  // Keep MapLibre internal pitch, maxPitch, and 3D building layer synchronized with UI state.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleLoadedRef.current) {
       return;
     }
 
-    map.easeTo({
-      pitch: is3dEnabled ? DEFAULT_MAP_CAMERA.pitch3d : DEFAULT_MAP_CAMERA.pitch2d,
-      duration: prefersReducedMotion() ? 0 : 380,
-    });
-
-    if (map.getLayer(MAP_LAYER_IDS.buildings3d)) {
-      map.setLayoutProperty(
-        MAP_LAYER_IDS.buildings3d,
-        'visibility',
-        is3dEnabled ? 'visible' : 'none',
-      );
-    }
+    applyPerspectiveMode(map, is3dEnabled, true);
   }, [is3dEnabled]);
 
   const handleRecenter = useCallback(() => {
@@ -306,14 +562,17 @@ export function ExplorationMap({
     if (!map || !mapOrigin) {
       return;
     }
+    if (typeof map.stop === 'function') {
+      map.stop();
+    }
     map.easeTo({
       center: [mapOrigin.longitude, mapOrigin.latitude],
       zoom: DEFAULT_MAP_CAMERA.zoom,
-      pitch: is3dEnabled ? DEFAULT_MAP_CAMERA.pitch3d : DEFAULT_MAP_CAMERA.pitch2d,
+      pitch: is3dEnabledRef.current ? DEFAULT_MAP_CAMERA.pitch3d : DEFAULT_MAP_CAMERA.pitch2d,
       bearing: DEFAULT_MAP_CAMERA.bearing,
       duration: prefersReducedMotion() ? 0 : 450,
     });
-  }, [is3dEnabled, mapOrigin]);
+  }, [mapOrigin]);
 
   const handleZoomIn = useCallback(() => {
     const map = mapRef.current;
@@ -338,7 +597,7 @@ export function ExplorationMap({
 
   const originBadgeLabel = isAcquiringLocation
     ? 'Obtendo localização...'
-    : isDeviceLocation && location
+    : hasReliableDeviceLocation && location
       ? `Referência do dispositivo · ±${Math.round(location.accuracyMeters)} m (pontual)`
       : isDemonstrative
         ? 'Área demonstrativa · não é sua localização'
@@ -347,7 +606,7 @@ export function ExplorationMap({
           : 'Mapa 3D em espera';
 
   const geographyPillText = useMemo(() => {
-    if (!isDeviceLocation) {
+    if (!hasReliableDeviceLocation) {
       return null;
     }
     if (geographyStatus === 'loading') {
@@ -365,10 +624,16 @@ export function ExplorationMap({
       return 'Contexto OSM indisponível';
     }
     return null;
-  }, [geographyStatus, geographySummary.counts, isDeviceLocation]);
+  }, [geographyStatus, geographySummary.counts, hasReliableDeviceLocation]);
 
   const showUnavailableOverlay =
     shouldRenderLiveMap && (mapRenderState === 'webgl_unavailable' || mapRenderState === 'error');
+  const failureCopy = getMapFailureCopy(mapErrorReason);
+
+  const simulatedExplanation = hasRejectedDeviceLocation
+    ? `Posição do dispositivo rejeitada por precisão acima de ${DEFAULT_LOCATION_VALIDATION_CONFIG.maxAccuracyMeters} m ou coordenadas inválidas. Operando em modo simulado.`
+    : (locationNotice ??
+      `A localização real do dispositivo não está disponível dentro do limite de precisão de ${DEFAULT_LOCATION_VALIDATION_CONFIG.maxAccuracyMeters} m.`);
 
   return (
     <section
@@ -382,7 +647,7 @@ export function ExplorationMap({
       aria-label="Mapa geoespacial 3D da investigação"
       data-testid="exploration-map"
       data-map-mode={
-        isDeviceLocation
+        hasReliableDeviceLocation
           ? 'device'
           : isDemonstrative
             ? 'demonstrative'
@@ -391,6 +656,8 @@ export function ExplorationMap({
               : 'standby'
       }
       data-map-render-state={mapRenderState}
+      data-map-view-mode={is3dEnabled ? '3d' : '2d'}
+      data-map-error-reason={mapErrorReason ?? ''}
     >
       {/* Live MapLibre GL JS container */}
       {shouldRenderLiveMap && (
@@ -442,22 +709,31 @@ export function ExplorationMap({
                   <TriangleAlert className="size-4" aria-hidden="true" />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <h2 className="m-0 text-sm font-semibold text-foreground">
-                    Mapa 3D indisponível neste ambiente
-                  </h2>
+                  <h2 className="m-0 text-sm font-semibold text-foreground">{failureCopy.title}</h2>
                   <p className="m-0 text-xs leading-relaxed text-muted-foreground">
-                    {mapRenderState === 'webgl_unavailable'
-                      ? 'WebGL não está disponível neste navegador para renderizar o mapa vetorial 3D. A investigação e o radar complementar continuam ativos.'
-                      : 'Não foi possível carregar os tiles cartográficos agora. A investigação e o radar complementar continuam funcionando normalmente.'}
+                    {failureCopy.description}
                   </p>
                 </div>
-                {isDeviceLocation && location && (
+                {hasReliableDeviceLocation && location && (
                   <p className="m-0 font-mono text-[11px] text-secondary-foreground">
                     Referência pontual: ±{Math.round(location.accuracyMeters)} m
                     {geographySummary.nearestRoad?.name
                       ? ` · ${geographySummary.nearestRoad.name}`
                       : ''}
                   </p>
+                )}
+                {failureCopy.recoverable && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1.5 rounded-md border-border bg-surface-elevated px-3 text-xs font-medium text-foreground hover:border-signal-border hover:bg-surface"
+                    onClick={handleRetryMap}
+                    data-testid="map-retry-btn"
+                  >
+                    <RefreshCw className="size-3.5 text-signal" aria-hidden="true" />
+                    Tentar novamente
+                  </Button>
                 )}
               </div>
             ) : isSimulatedLocation ? (
@@ -470,8 +746,7 @@ export function ExplorationMap({
                     Modo simulado — sem posição real
                   </h2>
                   <p className="m-0 text-xs leading-relaxed text-muted-foreground">
-                    {locationNotice ??
-                      'A localização real do dispositivo não está disponível dentro do limite de precisão de 150 m.'}
+                    {simulatedExplanation}
                   </p>
                   <p className="m-0 text-[11px] leading-relaxed text-muted-foreground">
                     Nenhum endereço ou rua foi inventado. O radar complementar continua ativo com
@@ -514,14 +789,14 @@ export function ExplorationMap({
         </div>
       )}
 
-      {/* Top HUD Overlay: Location Origin + OSM Context Status + Map View Controls */}
+      {/* Top HUD Overlay: Location Origin + OSM Context Status + Tile Warning + Map View Controls */}
       <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col items-start gap-1.5">
           <Badge
             variant="outline"
             className={cn(
               'pointer-events-auto max-w-full gap-1.5 rounded-sm border bg-background/90 px-2.5 py-1 text-[11px] font-medium backdrop-blur-[2px]',
-              isDeviceLocation
+              hasReliableDeviceLocation
                 ? 'border-signal-border text-foreground'
                 : isDemonstrative || isSimulatedLocation
                   ? 'border-border text-signal-high'
@@ -532,7 +807,7 @@ export function ExplorationMap({
             <MapPin
               className={cn(
                 'size-3 shrink-0',
-                isDeviceLocation
+                hasReliableDeviceLocation
                   ? 'text-signal'
                   : isDemonstrative || isSimulatedLocation
                     ? 'text-signal-high'
@@ -557,6 +832,23 @@ export function ExplorationMap({
             >
               <Layers className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="truncate">{geographyPillText}</span>
+            </div>
+          )}
+
+          {tileWarningMessage && !showUnavailableOverlay && (
+            <div
+              className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-sm border border-border bg-surface/95 px-2.5 py-1 text-[11px] text-signal-high backdrop-blur-[2px]"
+              data-testid="map-tile-warning"
+            >
+              <span>{tileWarningMessage}</span>
+              <button
+                type="button"
+                className="underline decoration-dotted underline-offset-2 hover:text-foreground"
+                onClick={handleRetryMap}
+                data-testid="map-tile-retry-btn"
+              >
+                Tentar novamente
+              </button>
             </div>
           )}
 
@@ -609,6 +901,7 @@ export function ExplorationMap({
               size="sm"
               className="h-8 w-8 rounded-sm border-border bg-background/90 p-0 text-secondary-foreground backdrop-blur-[2px] hover:bg-surface-elevated hover:text-foreground"
               onClick={handleRecenter}
+              disabled={mapRenderState !== 'ready'}
               aria-label="Centralizar na posição de referência"
               title="Centralizar na referência"
               data-testid="map-recenter-btn"
@@ -622,6 +915,7 @@ export function ExplorationMap({
               size="sm"
               className="h-8 w-8 rounded-sm border-border bg-background/90 p-0 text-secondary-foreground backdrop-blur-[2px] hover:bg-surface-elevated hover:text-foreground"
               onClick={handleZoomIn}
+              disabled={mapRenderState !== 'ready'}
               aria-label="Aumentar zoom do mapa"
               title="Aumentar zoom"
             >
@@ -634,6 +928,7 @@ export function ExplorationMap({
               size="sm"
               className="h-8 w-8 rounded-sm border-border bg-background/90 p-0 text-secondary-foreground backdrop-blur-[2px] hover:bg-surface-elevated hover:text-foreground"
               onClick={handleZoomOut}
+              disabled={mapRenderState !== 'ready'}
               aria-label="Diminuir zoom do mapa"
               title="Diminuir zoom"
             >
@@ -648,10 +943,11 @@ export function ExplorationMap({
         <div
           className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-background/55 backdrop-blur-[1px]"
           aria-live="polite"
+          data-testid="map-loading-banner"
         >
           <span className="inline-flex items-center gap-2 rounded-sm border border-border bg-surface px-3 py-1.5 font-mono text-xs text-secondary-foreground">
             <Box className="size-3.5 text-signal" aria-hidden="true" />
-            Carregando mapa urbano 3D...
+            Carregando mapa urbano {is3dEnabled ? '3D' : '2D'}...
           </span>
         </div>
       )}
@@ -700,9 +996,12 @@ export function ExplorationMap({
 
       {/* Screen-reader live summary for spatial & geographic status */}
       <div className="sr-only" aria-live="polite">
-        {geographyMessage ??
-          (locationFallbackReason ? locationNotice : null) ??
-          'Mapa geoespacial pronto.'}
+        {mapErrorReason
+          ? failureCopy.title
+          : (tileWarningMessage ??
+            geographyMessage ??
+            (locationFallbackReason ? locationNotice : null) ??
+            'Mapa geoespacial pronto.')}
       </div>
     </section>
   );

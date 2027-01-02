@@ -92,12 +92,17 @@ export function createBrowserGeolocationProvider(
 
     return new Promise<LocationAcquisitionResult>((resolve) => {
       let settled = false;
+      const safetyTimeoutMs = Math.max(1000, timeoutMs) + 1500;
+      const safetyTimer = globalThis.setTimeout(() => {
+        finish(createSimulatedFallbackResult('timeout', now()));
+      }, safetyTimeoutMs);
 
       const finish = (result: LocationAcquisitionResult) => {
         if (settled) {
           return;
         }
         settled = true;
+        globalThis.clearTimeout(safetyTimer);
         resolve(result);
       };
 

@@ -1,4 +1,8 @@
-import type { NormalizedLocation } from '../location/location';
+import {
+  DEFAULT_LOCATION_VALIDATION_CONFIG,
+  isReliableDeviceLocation,
+  type NormalizedLocation,
+} from '../location/location';
 import { createEmptyGeographicSummary, normalizeOverpassPayload } from './contextEngine';
 import {
   DEFAULT_GEOGRAPHIC_QUERY_RADIUS_METERS,
@@ -30,6 +34,12 @@ export interface OverpassProviderOptions {
 interface CacheEntry {
   expiresAt: number;
   result: GeographicQueryResult;
+}
+
+interface InFlightEntry {
+  promise: Promise<GeographicQueryResult>;
+  controller: AbortController;
+  activeWaiters: number;
 }
 
 /**
@@ -111,7 +121,7 @@ export function createOverpassGeographicProvider(
   const fetchImpl = options.fetchImpl ?? globalThis.fetch?.bind(globalThis);
 
   const cache = new Map<string, CacheEntry>();
-  const inFlight = new Map<string, Promise<GeographicQueryResult>>();
+  const inFlight = new Map<string, InFlightEntry>();
 
   function readCache(key: string): GeographicQueryResult | null {
     const entry = cache.get(key);
@@ -141,6 +151,73 @@ export function createOverpassGeographicProvider(
     });
   }
 
+  function attachCallerSignal(
+    cacheKey: string,
+    entry: InFlightEntry,
+    radiusMeters: number,
+    signal?: AbortSignal,
+  ): Promise<GeographicQueryResult> {
+    if (!signal) {
+      return entry.promise;
+    }
+
+    if (signal.aborted) {
+      entry.activeWaiters = Math.max(0, entry.activeWaiters - 1);
+      if (entry.activeWaiters === 0) {
+        if (inFlight.get(cacheKey) === entry) {
+          inFlight.delete(cacheKey);
+        }
+        entry.controller.abort();
+      }
+      return Promise.resolve(
+        createErrorResult(
+          'timeout',
+          'Consulta geográfica cancelada. O radar continua ativo.',
+          radiusMeters,
+          providerName,
+          attribution,
+        ),
+      );
+    }
+
+    return new Promise<GeographicQueryResult>((resolve) => {
+      let settled = false;
+
+      const onAbort = () => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        entry.activeWaiters = Math.max(0, entry.activeWaiters - 1);
+        if (entry.activeWaiters === 0) {
+          if (inFlight.get(cacheKey) === entry) {
+            inFlight.delete(cacheKey);
+          }
+          entry.controller.abort();
+        }
+        resolve(
+          createErrorResult(
+            'timeout',
+            'Consulta geográfica interrompida. O radar continua ativo.',
+            radiusMeters,
+            providerName,
+            attribution,
+          ),
+        );
+      };
+
+      signal.addEventListener('abort', onAbort, { once: true });
+
+      void entry.promise.then((result) => {
+        signal.removeEventListener('abort', onAbort);
+        if (!settled) {
+          settled = true;
+          resolve(result);
+        }
+      });
+    });
+  }
+
   return {
     providerName,
     attribution,
@@ -152,7 +229,7 @@ export function createOverpassGeographicProvider(
         queryOptions.radiusMeters ?? DEFAULT_GEOGRAPHIC_QUERY_RADIUS_METERS,
       );
 
-      // Never send simulated/null-island coordinates to external geographic services.
+      // Never send simulated, malformed, or low-accuracy (> 150 m) coordinates to Overpass.
       if (location.source !== 'device') {
         return {
           status: 'empty',
@@ -169,6 +246,32 @@ export function createOverpassGeographicProvider(
         };
       }
 
+      if (!isReliableDeviceLocation(location, DEFAULT_LOCATION_VALIDATION_CONFIG)) {
+        return {
+          status: 'empty',
+          features: [],
+          summary: createEmptyGeographicSummary({
+            queryRadiusMeters: radiusMeters,
+            providerName,
+            attribution,
+            fetchedAt: null,
+          }),
+          errorCode: null,
+          message: `Localização com precisão insuficiente ou inválida (limite de ${DEFAULT_LOCATION_VALIDATION_CONFIG.maxAccuracyMeters} m) — consulta geográfica bloqueada.`,
+          fromCache: false,
+        };
+      }
+
+      if (queryOptions.signal?.aborted) {
+        return createErrorResult(
+          'timeout',
+          'Consulta geográfica cancelada. O radar continua ativo.',
+          radiusMeters,
+          providerName,
+          attribution,
+        );
+      }
+
       const roundedLat = roundCoordinateForPrivacy(location.latitude);
       const roundedLon = roundCoordinateForPrivacy(location.longitude);
       const cacheKey = `${roundedLat}:${roundedLon}:${radiusMeters}`;
@@ -178,9 +281,10 @@ export function createOverpassGeographicProvider(
         return cached;
       }
 
-      const pending = inFlight.get(cacheKey);
-      if (pending) {
-        return pending;
+      const existing = inFlight.get(cacheKey);
+      if (existing) {
+        existing.activeWaiters += 1;
+        return attachCallerSignal(cacheKey, existing, radiusMeters, queryOptions.signal);
       }
 
       if (typeof fetchImpl !== 'function') {
@@ -197,27 +301,18 @@ export function createOverpassGeographicProvider(
         data: buildOverpassQuery(roundedLat, roundedLon, radiusMeters),
       }).toString();
 
+      const controller = new AbortController();
+      let timedOut = false;
+
+      const entry: InFlightEntry = {
+        controller,
+        activeWaiters: 1,
+        promise: Promise.resolve(
+          createErrorResult('network_error', '', radiusMeters, providerName, attribution),
+        ),
+      };
+
       const requestPromise = (async (): Promise<GeographicQueryResult> => {
-        const controller = new AbortController();
-        let timedOut = false;
-
-        const onExternalAbort = () => {
-          controller.abort();
-        };
-
-        if (queryOptions.signal) {
-          if (queryOptions.signal.aborted) {
-            return createErrorResult(
-              'timeout',
-              'Consulta geográfica cancelada. O radar continua ativo.',
-              radiusMeters,
-              providerName,
-              attribution,
-            );
-          }
-          queryOptions.signal.addEventListener('abort', onExternalAbort, { once: true });
-        }
-
         const timeoutHandle = globalThis.setTimeout(() => {
           timedOut = true;
           controller.abort();
@@ -323,13 +418,16 @@ export function createOverpassGeographicProvider(
           );
         } finally {
           globalThis.clearTimeout(timeoutHandle);
-          queryOptions.signal?.removeEventListener('abort', onExternalAbort);
-          inFlight.delete(cacheKey);
+          if (inFlight.get(cacheKey) === entry) {
+            inFlight.delete(cacheKey);
+          }
         }
       })();
 
-      inFlight.set(cacheKey, requestPromise);
-      return requestPromise;
+      entry.promise = requestPromise;
+      inFlight.set(cacheKey, entry);
+
+      return attachCallerSignal(cacheKey, entry, radiusMeters, queryOptions.signal);
     },
   };
 }
