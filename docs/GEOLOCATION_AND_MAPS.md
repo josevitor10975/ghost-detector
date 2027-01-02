@@ -6,13 +6,13 @@ A localização do jogador e o ambiente geográfico real ampliam o contexto da i
 
 **Princípio fundamental:** geografia real como cenário/contexto; atividade paranormal como ficção. Nenhum dado do OpenStreetMap comprova assombração, perigo, atividade sobrenatural ou autorização de acesso.
 
-## 2. Stack aprovada em nível de arquitetura
+## 2. Stack adotada na Etapa 3B
 
 | Responsabilidade | Tecnologia/direção | Observação |
 |---|---|---|
 | Posição do dispositivo | Browser Geolocation API | Fonte de latitude, longitude, precisão e timestamp; exige contexto seguro e permissão do usuário. |
 | Base geográfica | OpenStreetMap (OSM) | Dados abertos de ruas, edifícios, parques e pontos de interesse; observar atribuição e ODbL. |
-| Consulta de elementos | Overpass API ou provedor compatível | A escolha do endpoint de produção ainda não está fechada; avaliar limites, disponibilidade, termos e custos. |
+| Consulta de elementos | Overpass API (`https://overpass-api.de/api/interpreter`) | Endpoint público adotado por configuração (`VITE_OVERPASS_ENDPOINT`); serviço compartilhado sem SLA. |
 | Mapa interativo | MapLibre GL JS | Biblioteca de renderização; não inclui automaticamente tiles/dados nem hospedagem de tiles. |
 | Contexto do jogo | Location Context Engine próprio | Normaliza elementos, categorias e proximidade; não gera afirmações paranormais factuais. |
 
@@ -44,7 +44,7 @@ O contrato interno deve conter, no mínimo:
 - `timestamp` válido;
 - `source`: `device` ou `simulated`.
 
-A implementação pode adaptar nomes/tipos ao padrão do repositório, mas não deve perder precisão, timestamp ou origem. Não inventar precisão para o fallback: indicar explicitamente que a posição é simulada.
+A implementação pode adaptar nomes/tipos ao padrão do repositório, mas não deve perder precisão, timestamp ou origem. Não inventar precisão para o fallback: indicar explicitamente que a posição é simulada. A integração da Geolocation API e a adoção do limiar `maxAccuracyMeters = 150 m` estão implementadas; a validação com coordenadas reais do dispositivo continua sendo uma evidência operacional separada e não deve ser presumida a partir de testes com fixtures.
 
 ### Tratamento obrigatório da Geolocation API
 
@@ -63,6 +63,17 @@ A precisão `coords.accuracy` representa um raio de incerteza estimado em metros
 
 ## 5. Dados geográficos e consulta
 
+### Provedores adotados
+
+A implementação da Etapa 3B utiliza responsabilidades distintas:
+
+- **OpenStreetMap (OSM):** conjunto de dados geográficos de origem, incluindo vias, edifícios, áreas verdes e pontos de interesse; observar atribuição e licença ODbL.
+- **OpenFreeMap:** serviço de tiles vetoriais e estilos cartográficos, com estilo padrão `https://tiles.openfreemap.org/styles/dark`, configurável por `VITE_MAP_STYLE_URL`. O estilo fornece a camada `building` utilizada para extrusão 3D quando os atributos de altura estão disponíveis.
+- **Overpass API:** serviço de consulta aos elementos OSM, com endpoint padrão `https://overpass-api.de/api/interpreter`, configurável por `VITE_OVERPASS_ENDPOINT`.
+- **MapLibre GL JS:** biblioteca cliente responsável por renderizar e permitir interação com o mapa; não é, por si só, um provedor de dados ou tiles.
+
+OpenFreeMap e o endpoint público Overpass são serviços comunitários compartilhados, sem garantia de SLA. A adoção desses endpoints está decidida para a implementação atual; uma eventual migração por escala permanece uma decisão futura. A presença da integração no código não significa que disponibilidade contínua ou comportamento em campo estejam garantidos.
+
 Categorias iniciais:
 - vias/ruas;
 - edifícios e estruturas;
@@ -73,7 +84,7 @@ A consulta deve ser limitada à área necessária ao redor da posição de refer
 
 OSM é colaborativo e pode conter dados incompletos, desatualizados ou com diferentes níveis de detalhe. Tratar tags ausentes e categorias desconhecidas sem falhar. Não inferir horário de funcionamento, acesso público, segurança, condição atual ou existência física apenas por uma tag.
 
-O Overpass público é infraestrutura compartilhada, não um SLA. Não disparar consultas frequentes, paralelas ou amplas. Antes de produção, escolher provedor adequado e documentar URL, política de uso, limites e atribuição. A camada de provider deve permitir substituição sem reescrever o domínio.
+O Overpass público é infraestrutura compartilhada, não um SLA. A implementação atual usa o endpoint documentado acima, com consultas limitadas e protegidas por timeout, tamanho máximo, cache e deduplicação. Não disparar consultas frequentes, paralelas ou amplas. Se o volume exigir, avaliar outro provedor ou instância própria e documentar URL, política de uso, limites e atribuição. A camada de provider deve permitir substituição sem reescrever o domínio.
 
 ## 6. Mapa e experiência
 
